@@ -1,10 +1,10 @@
 # Rust + CXX-Qt Clock, Calendar & Monthly Counter
 
+A compact desktop analog clock, vertically scrollable monthly calendar, and recurring monthly date counter built with **Rust**, **CXX-Qt 0.7**, and **Qt 6 / QML**. All preferences and the selected monthly target day persist automatically to a user-specific JSON file across four dark-only themes.
+
 ![image-01](./image-01.png)
 
 ![image-02](./image-02.png)
-
-A compact desktop analog clock, vertically scrollable monthly calendar, and recurring monthly date counter built with **Rust**, **CXX-Qt 0.7**, and **Qt 6 / QML**. All preferences and the selected monthly target day persist automatically to a user-specific JSON file across four dark-only themes.
 
 ## Contents
 
