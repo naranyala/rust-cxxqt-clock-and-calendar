@@ -7,10 +7,95 @@ import com.example.clock 1.0
 Window {
     id: window
     width: 860
-    height: 480
+    height: 560
     visible: true
-    color: "#101418"
+    color: theme.bg
     title: "Rust + CXX-Qt Clock & Calendar"
+
+    property int themeIndex: 0
+    readonly property var themes: [
+        {
+            name: "Nordic",
+            bg: "#101418",
+            panel: "#182028",
+            border: "#2a3a46",
+            text: "#d7e3ea",
+            muted: "#9fb3bf",
+            accent: "#8fd3ff",
+            face: "#0f151a",
+            faceBorder: "#7fb3d5",
+            mark: "#9fb3bf",
+            markStrong: "#e8f1f5",
+            hourHand: "#f2f6f8",
+            minuteHand: "#8fd3ff",
+            secondHand: "#ff7b72",
+            calendarCell: "#11181d",
+            todayBg: "#2d6a8f",
+            todayFg: "#ffffff",
+            empty: "#55646e"
+        },
+        {
+            name: "Solar",
+            bg: "#f6f1e8",
+            panel: "#fffaf0",
+            border: "#e2d6be",
+            text: "#3b2f1d",
+            muted: "#7a6a55",
+            accent: "#c07a1a",
+            face: "#fff6df",
+            faceBorder: "#c07a1a",
+            mark: "#b8a88b",
+            markStrong: "#5a4630",
+            hourHand: "#3b2f1d",
+            minuteHand: "#c07a1a",
+            secondHand: "#d1493f",
+            calendarCell: "#f7ecd6",
+            todayBg: "#c07a1a",
+            todayFg: "#fffaf0",
+            empty: "#b8a88b"
+        },
+        {
+            name: "Mint",
+            bg: "#eef7f4",
+            panel: "#fbfffe",
+            border: "#cfe3db",
+            text: "#1f3a34",
+            muted: "#5f7a74",
+            accent: "#2a9d8f",
+            face: "#f2fbf8",
+            faceBorder: "#2a9d8f",
+            mark: "#9abbb2",
+            markStrong: "#2f5d54",
+            hourHand: "#1f3a34",
+            minuteHand: "#2a9d8f",
+            secondHand: "#e76f51",
+            calendarCell: "#edf7f3",
+            todayBg: "#2a9d8f",
+            todayFg: "#ffffff",
+            empty: "#9abbb2"
+        },
+        {
+            name: "Noir",
+            bg: "#0b0d10",
+            panel: "#15181d",
+            border: "#2a2f38",
+            text: "#eceff4",
+            muted: "#9aa3af",
+            accent: "#88c0d0",
+            face: "#0f1318",
+            faceBorder: "#88c0d0",
+            mark: "#6b7280",
+            markStrong: "#e5e7eb",
+            hourHand: "#eceff4",
+            minuteHand: "#88c0d0",
+            secondHand: "#bf616a",
+            calendarCell: "#101318",
+            todayBg: "#5e81ac",
+            todayFg: "#eceff4",
+            empty: "#5b6470"
+        }
+    ]
+    readonly property var theme: themes[themeIndex]
 
     Clock {
         id: clock
@@ -43,10 +128,15 @@ Window {
         return new Date(year, month - 1, 1).getDay();
     }
 
-    RowLayout {
+    ColumnLayout {
         anchors.fill: parent
         anchors.margins: 24
-        spacing: 24
+        spacing: 16
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 24
 
         // Left: Analog clock
         Rectangle {
@@ -54,8 +144,8 @@ Window {
             Layout.fillHeight: true
             Layout.preferredWidth: 1
             radius: 20
-            color: "#182028"
-            border.color: "#2a3a46"
+            color: theme.panel
+            border.color: theme.border
             border.width: 1
 
             ColumnLayout {
@@ -65,7 +155,7 @@ Window {
 
                 Label {
                     text: "Analog Clock"
-                    color: "#d7e3ea"
+                    color: theme.text
                     font.pixelSize: 24
                     font.bold: true
                     Layout.alignment: Qt.AlignHCenter
@@ -85,8 +175,8 @@ Window {
                         height: clockFace.size
                         radius: width / 2
                         anchors.centerIn: parent
-                        color: "#0f151a"
-                        border.color: "#7fb3d5"
+                        color: theme.face
+                        border.color: theme.faceBorder
                         border.width: 3
                     }
 
@@ -103,7 +193,7 @@ Window {
                                 width: index % 3 === 0 ? 4 : 2
                                 height: index % 3 === 0 ? 18 : 10
                                 radius: 2
-                                color: index % 3 === 0 ? "#e8f1f5" : "#9fb3bf"
+                                color: index % 3 === 0 ? theme.markStrong : theme.mark
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.top: parent.top
                                 anchors.topMargin: 10
@@ -116,7 +206,7 @@ Window {
                         width: 8
                         height: clockFace.size * 0.22
                         radius: 4
-                        color: "#f2f6f8"
+                        color: theme.hourHand
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.verticalCenter
                         transformOrigin: Item.Bottom
@@ -129,7 +219,7 @@ Window {
                         width: 5
                         height: clockFace.size * 0.32
                         radius: 3
-                        color: "#8fd3ff"
+                        color: theme.minuteHand
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.verticalCenter
                         transformOrigin: Item.Bottom
@@ -140,12 +230,11 @@ Window {
                     // Second hand
                     Rectangle {
                         width: 2
-                        height: clockFace.size * 0.36
+                        height: clockFace.size * 0.38
                         radius: 1
-                        color: "#ff7b72"
+                        color: theme.secondHand
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.verticalCenter
-                        anchors.bottomMargin: -18
                         transformOrigin: Item.Bottom
                         rotation: clock.second * 6
                         antialiasing: true
@@ -156,16 +245,16 @@ Window {
                         width: 14
                         height: 14
                         radius: 7
-                        color: "#ff7b72"
+                        color: theme.secondHand
                         anchors.centerIn: parent
-                        border.color: "#ffffff"
+                        border.color: theme.panel
                         border.width: 2
                     }
                 }
 
                 Label {
                     text: clock.time_text
-                    color: "#d7e3ea"
+                    color: theme.text
                     font.pixelSize: 28
                     font.family: "Consolas"
                     Layout.alignment: Qt.AlignHCenter
@@ -179,8 +268,8 @@ Window {
             Layout.fillHeight: true
             Layout.preferredWidth: 1
             radius: 20
-            color: "#182028"
-            border.color: "#2a3a46"
+            color: theme.panel
+            border.color: theme.border
             border.width: 1
 
             ColumnLayout {
@@ -190,28 +279,28 @@ Window {
 
                 Label {
                     text: "Calendar"
-                    color: "#d7e3ea"
+                    color: theme.text
                     font.pixelSize: 24
                     font.bold: true
                 }
 
                 Label {
                     text: monthName(clock.month) + " " + clock.year
-                    color: "#f2f6f8"
+                    color: theme.text
                     font.pixelSize: 30
                     font.bold: true
                 }
 
                 Label {
                     text: "Today: " + clock.date_text
-                    color: "#9fb3bf"
+                    color: theme.muted
                     font.pixelSize: 16
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
                     height: 1
-                    color: "#2a3a46"
+                    color: theme.border
                 }
 
                 GridLayout {
@@ -229,7 +318,7 @@ Window {
                         model: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
                         Label {
                             text: modelData
-                            color: "#8fd3ff"
+                            color: theme.accent
                             font.pixelSize: 14
                             font.bold: true
                             horizontalAlignment: Text.AlignHCenter
@@ -250,18 +339,79 @@ Window {
                             Layout.fillHeight: true
                             Layout.preferredHeight: 34
                             radius: 8
-                            color: isToday ? "#2d6a8f" : (isCurrentMonth ? "#11181d" : "transparent")
-                            border.color: isToday ? "#8fd3ff" : "transparent"
+                            color: isToday ? theme.todayBg : (isCurrentMonth ? theme.calendarCell : "transparent")
+                            border.color: isToday ? theme.accent : "transparent"
 
                             Label {
                                 anchors.centerIn: parent
                                 text: isCurrentMonth ? dayNumber : ""
-                                color: isToday ? "#ffffff" : (isCurrentMonth ? "#d7e3ea" : "#55646e")
+                                color: isToday ? theme.todayFg : (isCurrentMonth ? theme.text : theme.empty)
                                 font.pixelSize: 14
                                 font.bold: isToday
                             }
                         }
                     }
+                }
+            }
+        }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 56
+            radius: 12
+            color: theme.panel
+            border.color: theme.border
+            border.width: 1
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 10
+
+                Label {
+                    text: "Theme"
+                    color: theme.muted
+                    font.pixelSize: 14
+                    font.bold: true
+                }
+
+                Repeater {
+                    model: window.themes
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        radius: 8
+                        color: window.themeIndex === index ? theme.todayBg : theme.calendarCell
+                        border.color: window.themeIndex === index ? theme.accent : theme.border
+                        border.width: 1
+                        implicitWidth: nameLabel.implicitWidth + 24
+                        implicitHeight: 32
+
+                        Label {
+                            id: nameLabel
+                            anchors.centerIn: parent
+                            text: modelData.name
+                            color: window.themeIndex === index ? theme.todayFg : theme.text
+                            font.pixelSize: 13
+                            font.bold: window.themeIndex === index
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: window.themeIndex = index
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Label {
+                    text: window.theme.name
+                    color: theme.muted
+                    font.pixelSize: 13
                 }
             }
         }

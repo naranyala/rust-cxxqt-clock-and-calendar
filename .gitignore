@@ -1,3 +1,5 @@
 /target
 /Cargo.lock
 /.qt
+# Machine-local Qt kit selection for plain `cargo run`
+/.cargo/config.toml

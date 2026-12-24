@@ -2,7 +2,7 @@
 pub mod clock;
 
 #[cfg(all(feature = "qt", feature = "fallback"))]
-compile_error!("Enable only one GUI backend at a time: use --no-default-features --features qt (for Qt/CXX-Qt) or default features (for fallback GUI).");
+compile_error!("Enable only one GUI backend at a time: use default features (Qt/CXX-Qt) or --no-default-features --features fallback (egui fallback).");
 
 #[cfg(feature = "qt")]
 fn run_qt_gui() {
@@ -301,8 +301,8 @@ mod fallback {
 fn main() {
     eprintln!("No GUI backend enabled.");
     eprintln!("Use one of:");
-    eprintln!("  cargo run                   # fallback GUI (no Qt)");
-    eprintln!("  cargo run --no-default-features --features qt  # Qt/CXX-Qt GUI (requires Qt)");
+    eprintln!("  cargo run                                      # Qt/CXX-Qt GUI (default, requires Qt)");
+    eprintln!("  cargo run --no-default-features --features fallback  # egui fallback (no Qt)");
 }
 
 #[cfg(feature = "qt")]
@@ -314,7 +314,7 @@ fn main() {
 fn main() {
     if let Err(e) = fallback::run() {
         eprintln!("Failed to start fallback GUI: {e}");
-        eprintln!("You can still try the Qt backend (requires Qt installed):");
-        eprintln!("  cargo run --no-default-features --features qt");
+        eprintln!("You can try the default Qt backend instead (requires Qt installed):");
+        eprintln!("  cargo run");
     }
 }

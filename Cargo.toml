@@ -7,11 +7,11 @@ publish = false
 default-run = "rust-cxxqt-clock-and-calendar"
 
 [features]
-# Pure-Rust fallback GUI (works without Qt). Use this when Qt/cxx-qt is unavailable.
-fallback = ["dep:eframe"]
-# Qt/QML GUI via cxx-qt (requires Qt + qmake).
+# Qt/QML GUI via cxx-qt (requires Qt + qmake). Default frontend.
 qt = ["dep:cxx", "dep:cxx-qt", "dep:cxx-qt-lib", "dep:cxx-qt-build"]
-default = ["fallback"]
+# Pure-Rust egui fallback (works without Qt): cargo run --no-default-features --features fallback
+fallback = ["dep:eframe"]
+default = ["qt"]
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

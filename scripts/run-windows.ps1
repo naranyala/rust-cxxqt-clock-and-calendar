@@ -1,6 +1,6 @@
 param(
     [string]$QmakePath = $env:QMAKE,
-    [string]$CargoArgs = "run --features gui"
+    [string]$CargoArgs = "run"
 )
 
 $ErrorActionPreference = "Stop"
@@ -46,7 +46,10 @@ Install Qt (with Qt Quick/QML) and either:
 
 Examples:
   powershell -ExecutionPolicy Bypass -File scripts/run-windows.ps1 -QmakePath "C:\Qt\6.7.2\msvc2022_64\bin\qmake.exe"
-  $env:QMAKE='C:\Qt\6.7.2\msvc2022_64\bin\qmake.exe'; cargo run --features gui
+  $env:QMAKE='C:\Qt\6.7.2\msvc2022_64\bin\qmake.exe'; cargo run
+
+Or use the Qt-free fallback GUI:
+  cargo run --no-default-features --features fallback
 '@
     exit 1
 }

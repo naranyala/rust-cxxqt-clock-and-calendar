@@ -1,5 +1,3 @@
-#![cfg(feature = "gui")]
-
 use core::pin::Pin;
 
 use chrono::{Datelike, Local, Timelike};

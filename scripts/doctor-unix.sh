@@ -18,6 +18,12 @@ else
   echo "QMAKE env: (not set)"
 fi
 
+if compgen -G ".qt/*/gcc_64/bin/qmake" > /dev/null || compgen -G ".qt/*/bin/qmake" > /dev/null; then
+  echo "Local Qt kit under .qt: found"
+else
+  echo "Local Qt kit under .qt: not found"
+fi
+
 echo
 echo "Next step (GUI):"
 echo "  ./scripts/run-unix.sh"

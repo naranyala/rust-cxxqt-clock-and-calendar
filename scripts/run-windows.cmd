@@ -36,6 +36,6 @@ for /f "tokens=1 delims=." %%m in ("%QT_VERSION%") do set "QT_VERSION_MAJOR=%%m"
 
 echo Using QMAKE: %QMAKE%
 if not "%QT_VERSION_MAJOR%"=="" echo Detected QT_VERSION_MAJOR: %QT_VERSION_MAJOR%
-echo Running: cargo run --features gui
-cargo run --features gui
+echo Running: cargo run
+cargo run
 exit /b %ERRORLEVEL%
