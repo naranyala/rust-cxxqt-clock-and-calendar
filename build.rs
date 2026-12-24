@@ -1,4 +1,3 @@
-#[cfg(feature = "qt")]
 fn find_qmake() -> Option<std::path::PathBuf> {
     use std::env;
     use std::path::PathBuf;
@@ -42,7 +41,6 @@ fn find_qmake() -> Option<std::path::PathBuf> {
     None
 }
 
-#[cfg(feature = "qt")]
 fn build_qt() {
     use cxx_qt_build::{CxxQtBuilder, QmlModule};
 
@@ -61,33 +59,27 @@ fn build_qt() {
 }
 
 fn main() {
-    // Only require Qt when building the Qt/CXX-Qt backend.
-    #[cfg(feature = "qt")]
-    {
-        let qmake = find_qmake().unwrap_or_else(|| {
-            panic!(
-                "\n\nQt/qmake was not found.\nThe default Qt/CXX-Qt + QML frontend needs Qt (Qt 5.15+ or Qt 6).\n\nFix options:\n1) Install Qt (including Quick/QML) and ensure qmake is on PATH\n2) Set QMAKE to the full qmake path, then rerun cargo\n3) Place a Qt kit under ./.qt in this project\n\nWindows PowerShell example:\n  $env:QMAKE='C:/Qt/6.7.2/msvc2022_64/bin/qmake.exe'\n  cargo run\n\nOr run the egui fallback (no Qt required):\n  cargo run --no-default-features --features fallback\n\nHelper scripts are available in ./scripts\n"
-            )
-        });
+    let qmake = find_qmake().unwrap_or_else(|| {
+        panic!(
+            "\n\nQt/qmake was not found.\nThe Qt/CXX-Qt + QML frontend needs Qt (Qt 5.15+ or Qt 6).\n\nFix options:\n1) Install Qt (including Quick/QML) and ensure qmake is on PATH\n2) Set QMAKE to the full qmake path, then rerun cargo\n3) Place a Qt kit under ./.qt in this project\n\nWindows PowerShell example:\n  $env:QMAKE='C:/Qt/6.8.0/msvc2022_64/bin/qmake.exe'\n  cargo run\n\nHelper scripts are available in ./scripts\n"
+        )
+    });
 
-        // Pass the discovered qmake down to cxx-qt-build / qt-build-utils.
-        std::env::set_var("QMAKE", &qmake);
-        if let Some(bin_dir) = qmake.parent() {
-            let existing = std::env::var_os("PATH").unwrap_or_default();
-            let mut paths = std::env::split_paths(&existing).collect::<Vec<_>>();
-            if !paths.iter().any(|p| p == bin_dir) {
-                paths.insert(0, bin_dir.to_path_buf());
-            }
-            if let Ok(new_path) = std::env::join_paths(paths) {
-                std::env::set_var("PATH", new_path);
-            }
+    // Pass the discovered qmake down to cxx-qt-build / qt-build-utils.
+    std::env::set_var("QMAKE", &qmake);
+    if let Some(bin_dir) = qmake.parent() {
+        let existing = std::env::var_os("PATH").unwrap_or_default();
+        let mut paths = std::env::split_paths(&existing).collect::<Vec<_>>();
+        if !paths.iter().any(|p| p == bin_dir) {
+            paths.insert(0, bin_dir.to_path_buf());
         }
-
-        println!("cargo:rerun-if-changed=.qt");
-        build_qt();
+        if let Ok(new_path) = std::env::join_paths(paths) {
+            std::env::set_var("PATH", new_path);
+        }
     }
 
-    // Non-Qt builds do nothing in build.rs.
+    println!("cargo:rerun-if-changed=.qt");
     println!("cargo:rerun-if-env-changed=QMAKE");
     println!("cargo:rerun-if-env-changed=QT_VERSION_MAJOR");
+    build_qt();
 }

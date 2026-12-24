@@ -7,7 +7,6 @@ cd -- "$(dirname -- "$0")/.."
 #   ./scripts/run-unix.sh
 #   QMAKE=/usr/lib/qt6/bin/qmake ./scripts/run-unix.sh
 #   ./scripts/run-unix.sh --release
-#   ./scripts/run-unix.sh --no-default-features --features fallback
 
 if [[ -n "${QMAKE:-}" ]]; then
   if [[ ! -x "${QMAKE}" ]]; then
@@ -40,9 +39,6 @@ Examples:
   Ubuntu/Debian: apt install qt6-base-dev qt6-declarative-dev qml6-module-qtquick-controls
   export QMAKE=/usr/lib/qt6/bin/qmake
   ./scripts/run-unix.sh
-
-Or run the Qt-free fallback GUI:
-  cargo run --no-default-features --features fallback
 EOF
     exit 1
   fi

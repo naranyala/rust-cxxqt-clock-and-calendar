@@ -6,16 +6,18 @@ import com.example.clock 1.0
 
 Window {
     id: window
-    width: 900
-    height: 680
-    minimumWidth: 680
-    minimumHeight: 520
+    width: 1120
+    height: 620
+    minimumWidth: 860
+    minimumHeight: 480
     visible: true
     color: theme.bg
     title: "Rust + CXX-Qt Clock & Calendar"
 
     property bool settingsExpanded: false
     property int themeIndex: settingsStore.theme_index
+    property int displayYear: new Date().getFullYear()
+    property bool calendarInitialScrollDone: false
 
     readonly property var themes: [
         {
@@ -117,7 +119,12 @@ Window {
 
     Clock {
         id: clock
-        Component.onCompleted: tick()
+        Component.onCompleted: {
+            tick();
+            if (clock.year > 0) {
+                window.displayYear = clock.year;
+            }
+        }
     }
 
     Timer {
@@ -147,53 +154,48 @@ Window {
         return settingsStore.week_starts_monday ? (sun0 + 6) % 7 : sun0;
     }
 
+    function ordinalDay(day) {
+        if (day <= 0) {
+            return "";
+        }
+        var mod100 = day % 100;
+        if (mod100 >= 11 && mod100 <= 13) {
+            return day + "th";
+        }
+        switch (day % 10) {
+            case 1: return day + "st";
+            case 2: return day + "nd";
+            case 3: return day + "rd";
+            default: return day + "th";
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 16
-        spacing: 12
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 32
-            spacing: 10
-
-            Label {
-                text: "Rust Analog Clock + Calendar"
-                color: theme.text
-                font.pixelSize: 19
-                font.bold: true
-            }
-
-            Item { Layout.fillWidth: true }
-
-            Label {
-                text: "Live preview • " + window.theme.name
-                color: theme.muted
-                font.pixelSize: 13
-            }
-        }
+        anchors.margins: 10
+        spacing: 8
 
         // Always visible: expands/shrinks as the bottom settings drawer opens/closes.
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.minimumHeight: 220
-            spacing: 20
+            Layout.minimumHeight: 200
+            spacing: 10
 
             // Left: Analog clock
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
-                radius: 20
+                radius: 16
                 color: theme.panel
                 border.color: theme.border
                 border.width: 1
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 16
-                    spacing: 10
+                    anchors.margins: 12
+                    spacing: 8
 
                     Label {
                         text: "Analog Clock"
@@ -305,23 +307,353 @@ Window {
                 }
             }
 
-            // Right: Calendar
+            // Middle: Vertically scrollable monthly calendar with year navigation
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
-                radius: 20
+                radius: 16
                 color: theme.panel
                 border.color: theme.border
                 border.width: 1
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 16
-                    spacing: 10
+                    anchors.margins: 12
+                    spacing: 8
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 26
+                        spacing: 8
+
+                        Label {
+                            text: "Calendar"
+                            color: theme.text
+                            font.pixelSize: 22
+                            font.bold: true
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Rectangle {
+                            radius: 8
+                            color: (window.displayYear === clock.year)
+                                ? theme.calendarCell
+                                : theme.todayBg
+                            border.color: theme.border
+                            border.width: 1
+                            implicitWidth: todayBtnLabel.implicitWidth + 16
+                            implicitHeight: 26
+
+                            Label {
+                                id: todayBtnLabel
+                                anchors.centerIn: parent
+                                text: "Today"
+                                color: (window.displayYear === clock.year)
+                                    ? theme.muted
+                                    : theme.todayFg
+                                font.pixelSize: 12
+                                font.bold: window.displayYear !== clock.year
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    window.displayYear = clock.year;
+                                    if (clock.month >= 1 && clock.month <= 12) {
+                                        monthsList.positionViewAtIndex(clock.month - 1, ListView.Beginning);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Top year navigation panel
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 38
+                        radius: 10
+                        color: theme.calendarCell
+                        border.color: theme.border
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 6
+                            spacing: 6
+
+                            Rectangle {
+                                Layout.preferredWidth: 32
+                                Layout.preferredHeight: 28
+                                radius: 7
+                                color: prevYearMouse.containsMouse ? theme.border : "transparent"
+
+                                Label {
+                                    anchors.centerIn: parent
+                                    text: "‹"
+                                    color: theme.text
+                                    font.pixelSize: 20
+                                    font.bold: true
+                                }
+
+                                MouseArea {
+                                    id: prevYearMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (window.displayYear > 1970) {
+                                            window.displayYear -= 1;
+                                            monthsList.positionViewAtIndex(0, ListView.Beginning);
+                                        }
+                                    }
+                                }
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                text: window.displayYear
+                                color: theme.text
+                                font.pixelSize: 18
+                                font.bold: true
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: 32
+                                Layout.preferredHeight: 28
+                                radius: 7
+                                color: nextYearMouse.containsMouse ? theme.border : "transparent"
+
+                                Label {
+                                    anchors.centerIn: parent
+                                    text: "›"
+                                    color: theme.text
+                                    font.pixelSize: 20
+                                    font.bold: true
+                                }
+
+                                MouseArea {
+                                    id: nextYearMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (window.displayYear < 9999) {
+                                            window.displayYear += 1;
+                                            monthsList.positionViewAtIndex(0, ListView.Beginning);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     Label {
-                        text: "Calendar"
+                        text: "Today: " + clock.date_text
+                        color: theme.muted
+                        font.pixelSize: 12
+                        Layout.preferredHeight: 16
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: theme.border
+                    }
+
+                    // Sticky equal-width weekday headers aligned with monthsList columns
+                    GridLayout {
+                        Layout.fillWidth: true
+                        Layout.rightMargin: 10
+                        Layout.preferredHeight: 20
+                        columns: 7
+                        columnSpacing: 4
+                        rowSpacing: 0
+
+                        Repeater {
+                            model: window.weekdays
+                            Label {
+                                text: modelData
+                                color: theme.accent
+                                font.pixelSize: 12
+                                font.bold: true
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.minimumWidth: 0
+                                Layout.preferredHeight: 20
+                                Layout.fillHeight: false
+                            }
+                        }
+                    }
+
+                    // Vertically scrollable Jan–Dec list for window.displayYear
+                    ListView {
+                        id: monthsList
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: 110
+                        clip: true
+                        spacing: 14
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: 12
+
+                        onHeightChanged: {
+                            if (!window.calendarInitialScrollDone && height > 0 && clock.month >= 1 && clock.month <= 12) {
+                                window.calendarInitialScrollDone = true;
+                                positionViewAtIndex(clock.month - 1, ListView.Beginning);
+                            }
+                        }
+
+                        ScrollBar.vertical: ScrollBar {
+                            id: monthsScrollBar
+                            policy: ScrollBar.AsNeeded
+                            width: 6
+                            contentItem: Rectangle {
+                                implicitWidth: 6
+                                radius: 3
+                                color: monthsScrollBar.pressed
+                                    ? theme.accent
+                                    : (monthsScrollBar.hovered ? theme.muted : theme.border)
+                            }
+                            background: Rectangle {
+                                color: "transparent"
+                            }
+                        }
+
+                        delegate: ColumnLayout {
+                            id: monthSection
+                            width: monthsList.width - 10
+                            spacing: 6
+
+                            property int monthNumber: index + 1
+                            property int offset: window.firstDayOfMonth(window.displayYear, monthNumber)
+                            property int totalDays: window.daysInMonth(window.displayYear, monthNumber)
+                            property int weekRows: Math.ceil((offset + totalDays) / 7)
+                            property bool isCurrentMonthYear: window.displayYear === clock.year
+                                && monthNumber === clock.month
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Label {
+                                    text: window.monthName(monthSection.monthNumber)
+                                    color: monthSection.isCurrentMonthYear ? theme.accent : theme.text
+                                    font.pixelSize: 15
+                                    font.bold: true
+                                }
+
+                                Label {
+                                    visible: monthSection.isCurrentMonthYear
+                                    text: "Current"
+                                    color: theme.accent
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+
+                                Item { Layout.fillWidth: true }
+                            }
+
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: 7
+                                rowSpacing: 4
+                                columnSpacing: 4
+
+                                Repeater {
+                                    model: monthSection.weekRows * 7
+                                    Rectangle {
+                                        property int dayNumber: index - monthSection.offset + 1
+                                        property bool isCurrentDay: dayNumber >= 1
+                                            && dayNumber <= monthSection.totalDays
+                                        property bool isToday: settingsStore.highlight_today
+                                            && monthSection.isCurrentMonthYear
+                                            && isCurrentDay
+                                            && dayNumber === clock.day
+                                        property bool isTargetDay: settingsStore.target_day > 0
+                                            && isCurrentDay
+                                            && (dayNumber === settingsStore.target_day
+                                                || (settingsStore.target_day > monthSection.totalDays
+                                                    && dayNumber === monthSection.totalDays))
+
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        Layout.minimumWidth: 0
+                                        Layout.preferredHeight: 30
+                                        radius: 8
+                                        color: isToday ? theme.todayBg
+                                            : (dayMouse.containsMouse && isCurrentDay
+                                                ? theme.border
+                                                : (isCurrentDay ? theme.calendarCell : "transparent"))
+                                        border.color: isTargetDay ? theme.accent
+                                            : (isToday ? theme.accent : "transparent")
+                                        border.width: isTargetDay ? 2 : (isToday ? 1 : 0)
+
+                                        Label {
+                                            anchors.centerIn: parent
+                                            text: isCurrentDay ? dayNumber : ""
+                                            color: isToday ? theme.todayFg
+                                                : (isCurrentDay ? theme.text : theme.empty)
+                                            font.pixelSize: 13
+                                            font.bold: isToday || isTargetDay
+                                        }
+
+                                        Rectangle {
+                                            visible: isTargetDay
+                                            width: 5
+                                            height: 5
+                                            radius: 3
+                                            color: isToday ? theme.todayFg : theme.accent
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.bottom: parent.bottom
+                                            anchors.bottomMargin: 3
+                                        }
+
+                                        MouseArea {
+                                            id: dayMouse
+                                            anchors.fill: parent
+                                            enabled: isCurrentDay
+                                            hoverEnabled: isCurrentDay
+                                            cursorShape: isCurrentDay ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                            onClicked: {
+                                                var nextDay = settingsStore.target_day === dayNumber
+                                                    ? 0
+                                                    : dayNumber;
+                                                settingsStore.set_target_day(nextDay);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Right: Monthly date counter (single recurring day of month)
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1
+                radius: 16
+                color: theme.panel
+                border.color: theme.border
+                border.width: 1
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 8
+
+                    Label {
+                        text: "Monthly Counter"
                         color: theme.text
                         font.pixelSize: 22
                         font.bold: true
@@ -329,15 +661,9 @@ Window {
                     }
 
                     Label {
-                        text: monthName(clock.month) + " " + clock.year
-                        color: theme.text
-                        font.pixelSize: 26
-                        font.bold: true
-                        Layout.preferredHeight: 30
-                    }
-
-                    Label {
-                        text: "Today: " + clock.date_text
+                        text: settingsStore.target_day > 0
+                            ? "Repeats every " + window.ordinalDay(settingsStore.target_day)
+                            : "Pick a recurring day of month"
                         color: theme.muted
                         font.pixelSize: 14
                         Layout.preferredHeight: 18
@@ -349,59 +675,246 @@ Window {
                         color: theme.border
                     }
 
-                    GridLayout {
-                        id: calendarGrid
+                    Item {
+                        id: counterBody
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.minimumHeight: 110
-                        columns: 7
-                        rowSpacing: 4
-                        columnSpacing: 4
+                        clip: true
 
-                        property int offset: firstDayOfMonth(clock.year, clock.month)
-                        property int totalDays: daysInMonth(clock.year, clock.month)
+                        readonly property bool compact: height < 210
+                        readonly property real badgeSize: Math.max(62, Math.min(132, height - (compact ? 68 : 96)))
 
-                        Repeater {
-                            model: window.weekdays
+                        // Selected state
+                        ColumnLayout {
+                            visible: settingsStore.target_day > 0
+                            anchors.centerIn: parent
+                            width: Math.min(parent.width, 280)
+                            spacing: counterBody.compact ? 6 : 12
+
+                            Rectangle {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: counterBody.badgeSize
+                                Layout.preferredHeight: counterBody.badgeSize
+                                radius: counterBody.badgeSize / 2
+                                color: theme.face
+                                border.color: clock.days_remaining === 0 ? theme.secondHand : theme.accent
+                                border.width: 3
+
+                                ColumnLayout {
+                                    anchors.centerIn: parent
+                                    spacing: 1
+
+                                    Label {
+                                        text: clock.days_remaining === 0
+                                            ? "Today"
+                                            : (clock.days_remaining > 0 ? clock.days_remaining : "-")
+                                        color: clock.days_remaining === 0 ? theme.secondHand : theme.text
+                                        font.pixelSize: clock.days_remaining === 0
+                                            ? Math.round(counterBody.badgeSize * 0.22)
+                                            : Math.round(counterBody.badgeSize * 0.34)
+                                        font.bold: true
+                                        Layout.alignment: Qt.AlignHCenter
+                                    }
+
+                                    Label {
+                                        text: clock.days_remaining === 0
+                                            ? "reached"
+                                            : (clock.days_remaining === 1 ? "day left" : "days left")
+                                        color: theme.muted
+                                        font.pixelSize: Math.max(10, Math.round(counterBody.badgeSize * 0.1))
+                                        Layout.alignment: Qt.AlignHCenter
+                                    }
+                                }
+                            }
+
                             Label {
-                                text: modelData
-                                color: theme.accent
-                                font.pixelSize: 13
+                                text: "Next: " + clock.target_date_text
+                                color: theme.text
+                                font.pixelSize: counterBody.compact ? 13 : 15
                                 font.bold: true
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
+                                Layout.alignment: Qt.AlignHCenter
+                            }
+
+                            Label {
+                                visible: clock.target_clamped && !counterBody.compact
+                                text: "Clamped for shorter month"
+                                color: theme.muted
+                                font.pixelSize: 11
+                                Layout.alignment: Qt.AlignHCenter
+                            }
+
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 22
-                                Layout.fillHeight: false
+                                spacing: counterBody.compact ? 2 : 4
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: counterBody.compact ? 6 : 8
+                                    radius: 4
+                                    color: theme.calendarCell
+                                    border.color: theme.border
+                                    border.width: 1
+
+                                    Rectangle {
+                                        height: parent.height
+                                        width: parent.width * Math.max(0, Math.min(1, clock.target_cycle_progress))
+                                        radius: 4
+                                        color: clock.days_remaining === 0 ? theme.secondHand : theme.accent
+
+                                        Behavior on width {
+                                            NumberAnimation { duration: 160; easing.type: Easing.InOutQuad }
+                                        }
+                                    }
+                                }
+
+                                Label {
+                                    property int elapsedDays: Math.max(0, clock.target_cycle_days - Math.max(0, clock.days_remaining))
+                                    text: clock.target_cycle_days > 0
+                                        ? "Day " + elapsedDays + " of " + clock.target_cycle_days + "-day cycle"
+                                        : ""
+                                    color: theme.muted
+                                    font.pixelSize: 11
+                                    Layout.alignment: Qt.AlignHCenter
+                                }
                             }
                         }
 
-                        Repeater {
-                            model: 42
-                            Rectangle {
-                                property int dayNumber: index - calendarGrid.offset + 1
-                                property bool isCurrentMonth: dayNumber >= 1
-                                    && dayNumber <= calendarGrid.totalDays
-                                property bool isToday: settingsStore.highlight_today
-                                    && isCurrentMonth && dayNumber === clock.day
+                        // Empty state
+                        ColumnLayout {
+                            visible: settingsStore.target_day <= 0
+                            anchors.centerIn: parent
+                            width: Math.min(parent.width, 240)
+                            spacing: 8
 
+                            Label {
+                                text: "No date picked"
+                                color: theme.text
+                                font.pixelSize: 18
+                                font.bold: true
+                                Layout.alignment: Qt.AlignHCenter
+                            }
+
+                            Label {
+                                text: "Click any day in the calendar or use the controls below to track days remaining each month."
+                                color: theme.muted
+                                font.pixelSize: 13
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                Layout.preferredHeight: 28
-                                Layout.minimumHeight: 16
-                                radius: 8
-                                color: isToday ? theme.todayBg
-                                    : (isCurrentMonth ? theme.calendarCell : "transparent")
-                                border.color: isToday ? theme.accent : "transparent"
+                            }
+                        }
+                    }
 
-                                Label {
-                                    anchors.centerIn: parent
-                                    text: isCurrentMonth ? dayNumber : ""
-                                    color: isToday ? theme.todayFg
-                                        : (isCurrentMonth ? theme.text : theme.empty)
-                                    font.pixelSize: 13
-                                    font.bold: isToday
+                    // Day-of-month stepper & clear control
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Rectangle {
+                            Layout.preferredWidth: 36
+                            Layout.preferredHeight: 32
+                            radius: 8
+                            color: theme.calendarCell
+                            border.color: theme.border
+                            border.width: 1
+
+                            Label {
+                                anchors.centerIn: parent
+                                text: "−"
+                                color: theme.text
+                                font.pixelSize: 16
+                                font.bold: true
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    var cur = settingsStore.target_day;
+                                    var next = cur <= 0 ? clock.day : (cur === 1 ? 31 : cur - 1);
+                                    settingsStore.set_target_day(next);
                                 }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 32
+                            radius: 8
+                            color: settingsStore.target_day > 0 ? theme.todayBg : theme.calendarCell
+                            border.color: settingsStore.target_day > 0 ? theme.accent : theme.border
+                            border.width: 1
+
+                            Label {
+                                anchors.centerIn: parent
+                                text: settingsStore.target_day > 0
+                                    ? "Day " + window.ordinalDay(settingsStore.target_day)
+                                    : "Pick today (" + window.ordinalDay(clock.day) + ")"
+                                color: settingsStore.target_day > 0 ? theme.todayFg : theme.text
+                                font.pixelSize: 13
+                                font.bold: settingsStore.target_day > 0
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (settingsStore.target_day <= 0) {
+                                        settingsStore.set_target_day(clock.day);
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 36
+                            Layout.preferredHeight: 32
+                            radius: 8
+                            color: theme.calendarCell
+                            border.color: theme.border
+                            border.width: 1
+
+                            Label {
+                                anchors.centerIn: parent
+                                text: "+"
+                                color: theme.text
+                                font.pixelSize: 16
+                                font.bold: true
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    var cur = settingsStore.target_day;
+                                    var next = cur <= 0 ? clock.day : (cur === 31 ? 1 : cur + 1);
+                                    settingsStore.set_target_day(next);
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            visible: settingsStore.target_day > 0
+                            Layout.preferredWidth: clearLabel.implicitWidth + 18
+                            Layout.preferredHeight: 32
+                            radius: 8
+                            color: theme.calendarCell
+                            border.color: theme.border
+                            border.width: 1
+
+                            Label {
+                                id: clearLabel
+                                anchors.centerIn: parent
+                                text: "Clear"
+                                color: theme.muted
+                                font.pixelSize: 12
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: settingsStore.set_target_day(0)
                             }
                         }
                     }
@@ -409,12 +922,12 @@ Window {
             }
         }
 
-        // Collapsible bottom settings drawer.
+        // Collapsible bottom settings drawer (app title on left, controls right-aligned).
         Rectangle {
             id: settingsDrawer
             Layout.fillWidth: true
-            Layout.preferredHeight: window.settingsExpanded ? 280 : 46
-            radius: 16
+            Layout.preferredHeight: window.settingsExpanded ? 296 : 42
+            radius: 14
             color: theme.panel
             border.color: theme.border
             border.width: 1
@@ -429,47 +942,75 @@ Window {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 46
-                    color: "transparent"
+                    Layout.preferredHeight: 42
+                    radius: 14
+                    color: headerMouse.containsMouse ? theme.calendarCell : "transparent"
+
+                    MouseArea {
+                        id: headerMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: window.settingsExpanded = !window.settingsExpanded
+                    }
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 16
-                        spacing: 12
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 10
+                        spacing: 10
 
                         Label {
-                            text: window.settingsExpanded ? "▼" : "▲"
-                            color: theme.accent
-                            font.pixelSize: 14
-                            Layout.preferredWidth: 16
-                        }
-
-                        Label {
-                            text: "Settings"
+                            text: "Rust Analog Clock + Calendar"
                             color: theme.text
-                            font.pixelSize: 16
+                            font.pixelSize: 15
                             font.bold: true
-                        }
-
-                        Label {
-                            text: window.settingsExpanded ? "" : "Theme, time format, display options"
-                            color: theme.muted
-                            font.pixelSize: 13
                         }
 
                         Item { Layout.fillWidth: true }
 
                         Label {
-                            text: "Theme: " + window.theme.name
+                            visible: !window.settingsExpanded
+                            text: "Theme, time format, display options"
                             color: theme.muted
-                            font.pixelSize: 13
+                            font.pixelSize: 12
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: window.settingsExpanded = !window.settingsExpanded
+                        Label {
+                            text: "Theme: " + window.theme.name
+                            color: theme.muted
+                            font.pixelSize: 12
+                        }
+
+                        Label {
+                            text: window.settingsExpanded ? "▼" : "▲"
+                            color: theme.accent
+                            font.pixelSize: 12
+                        }
+
+                        Label {
+                            text: "Settings"
+                            color: theme.text
+                            font.pixelSize: 14
+                            font.bold: true
+                        }
+
+                        Rectangle {
+                            radius: 7
+                            color: headerMouse.containsMouse ? theme.border : theme.calendarCell
+                            border.color: window.settingsExpanded ? theme.accent : theme.border
+                            border.width: 1
+                            implicitWidth: toggleDrawerLabel.implicitWidth + 18
+                            implicitHeight: 26
+
+                            Label {
+                                id: toggleDrawerLabel
+                                anchors.centerIn: parent
+                                text: window.settingsExpanded ? "Close" : "Open"
+                                color: window.settingsExpanded ? theme.accent : theme.text
+                                font.pixelSize: 12
+                                font.bold: true
+                            }
                         }
                     }
                 }

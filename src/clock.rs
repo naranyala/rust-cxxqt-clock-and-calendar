@@ -26,6 +26,11 @@ mod qobject {
         #[qproperty(i32, day)]
         #[qproperty(QString, date_text)]
         #[qproperty(QString, time_text)]
+        #[qproperty(i32, days_remaining)]
+        #[qproperty(QString, target_date_text)]
+        #[qproperty(i32, target_cycle_days)]
+        #[qproperty(f64, target_cycle_progress)]
+        #[qproperty(bool, target_clamped)]
         type Clock = super::ClockRust;
 
         #[qinvokable]
@@ -46,6 +51,11 @@ pub struct ClockRust {
     day: i32,
     date_text: QString,
     time_text: QString,
+    days_remaining: i32,
+    target_date_text: QString,
+    target_cycle_days: i32,
+    target_cycle_progress: f64,
+    target_clamped: bool,
     settings: Settings,
 }
 
@@ -60,6 +70,11 @@ impl Default for ClockRust {
             day: 0,
             date_text: QString::default(),
             time_text: QString::default(),
+            days_remaining: -1,
+            target_date_text: QString::default(),
+            target_cycle_days: 0,
+            target_cycle_progress: 0.0,
+            target_clamped: false,
             settings: Settings::load(),
         }
     }
@@ -89,6 +104,28 @@ impl qobject::Clock {
             "{:04}-{:02}-{:02}",
             year, month, day
         )));
+
+        if let Some(countdown) = self.settings.monthly_countdown(now.date_naive()) {
+            self.as_mut()
+                .set_days_remaining(countdown.days_remaining as i32);
+            self.as_mut().set_target_date_text(QString::from(&format!(
+                "{:04}-{:02}-{:02}",
+                countdown.next_date.year(),
+                countdown.next_date.month(),
+                countdown.next_date.day()
+            )));
+            self.as_mut()
+                .set_target_cycle_days(countdown.cycle_days as i32);
+            self.as_mut()
+                .set_target_cycle_progress(countdown.progress());
+            self.as_mut().set_target_clamped(countdown.clamped);
+        } else {
+            self.as_mut().set_days_remaining(-1);
+            self.as_mut().set_target_date_text(QString::default());
+            self.as_mut().set_target_cycle_days(0);
+            self.as_mut().set_target_cycle_progress(0.0);
+            self.as_mut().set_target_clamped(false);
+        }
     }
 
     pub fn reload_settings(mut self: Pin<&mut Self>) {

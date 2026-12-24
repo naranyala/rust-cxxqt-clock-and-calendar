@@ -23,6 +23,7 @@ mod qobject {
         #[qproperty(bool, show_digital_time, READ, WRITE = set_show_digital_time, NOTIFY)]
         #[qproperty(bool, week_starts_monday, READ, WRITE = set_week_starts_monday, NOTIFY)]
         #[qproperty(bool, highlight_today, READ, WRITE = set_highlight_today, NOTIFY)]
+        #[qproperty(i32, target_day, READ, WRITE = set_target_day, NOTIFY)]
         #[qproperty(i32, settings_version)]
         #[qproperty(QString, config_path)]
         #[qproperty(QString, save_status)]
@@ -41,6 +42,8 @@ mod qobject {
         #[qinvokable]
         fn set_highlight_today(self: Pin<&mut SettingsStore>, value: bool);
         #[qinvokable]
+        fn set_target_day(self: Pin<&mut SettingsStore>, value: i32);
+        #[qinvokable]
         fn reset_defaults(self: Pin<&mut SettingsStore>);
     }
 
@@ -55,6 +58,7 @@ pub struct SettingsStoreRust {
     show_digital_time: bool,
     week_starts_monday: bool,
     highlight_today: bool,
+    target_day: i32,
     settings_version: i32,
     config_path: QString,
     save_status: QString,
@@ -73,6 +77,8 @@ impl qobject::SettingsStore {
             show_digital_time: self.show_digital_time,
             week_starts_monday: self.week_starts_monday,
             highlight_today: self.highlight_today,
+            target_day: (self.target_day >= 1 && self.target_day <= 31)
+                .then_some(self.target_day as u32),
         }
     }
 
@@ -86,12 +92,15 @@ impl qobject::SettingsStore {
         self.as_mut().rust_mut().show_digital_time = settings.show_digital_time;
         self.as_mut().rust_mut().week_starts_monday = settings.week_starts_monday;
         self.as_mut().rust_mut().highlight_today = settings.highlight_today;
+        self.as_mut().rust_mut().target_day =
+            settings.target_day.map(|d| d.clamp(1, 31) as i32).unwrap_or(0);
         self.as_mut().theme_index_changed();
         self.as_mut().hour_format_changed();
         self.as_mut().show_seconds_changed();
         self.as_mut().show_digital_time_changed();
         self.as_mut().week_starts_monday_changed();
         self.as_mut().highlight_today_changed();
+        self.as_mut().target_day_changed();
     }
 
     fn persist(mut self: Pin<&mut Self>) {
@@ -157,6 +166,16 @@ impl qobject::SettingsStore {
         }
         self.as_mut().rust_mut().highlight_today = value;
         self.as_mut().highlight_today_changed();
+        self.as_mut().persist();
+    }
+
+    pub fn set_target_day(mut self: Pin<&mut Self>, value: i32) {
+        let value = if value <= 0 { 0 } else { value.clamp(1, 31) };
+        if self.target_day == value {
+            return;
+        }
+        self.as_mut().rust_mut().target_day = value;
+        self.as_mut().target_day_changed();
         self.as_mut().persist();
     }
 

@@ -1,4 +1,4 @@
-//! Shared, persistent application configuration used by both GUI backends.
+//! Persistent application configuration.
 
 use std::fs;
 use std::path::PathBuf;
@@ -68,6 +68,8 @@ pub struct Settings {
     pub show_digital_time: bool,
     pub week_starts_monday: bool,
     pub highlight_today: bool,
+    /// Optional day of month (1..=31) used by the monthly countdown card.
+    pub target_day: Option<u32>,
 }
 
 impl Default for Settings {
@@ -79,8 +81,53 @@ impl Default for Settings {
             show_digital_time: true,
             week_starts_monday: false,
             highlight_today: true,
+            target_day: None,
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MonthlyCountdown {
+    pub target_day: u32,
+    pub next_date: NaiveDate,
+    pub prev_date: NaiveDate,
+    pub days_remaining: i64,
+    pub cycle_days: i64,
+    pub clamped: bool,
+}
+
+impl MonthlyCountdown {
+    /// Progress through the current monthly cycle in `0.0..=1.0`.
+    pub fn progress(&self) -> f64 {
+        if self.cycle_days <= 0 {
+            return 1.0;
+        }
+        let elapsed = (self.cycle_days - self.days_remaining).clamp(0, self.cycle_days);
+        elapsed as f64 / self.cycle_days as f64
+    }
+}
+
+fn days_in_month(year: i32, month: u32) -> u32 {
+    let (next_year, next_month) = if month == 12 {
+        (year + 1, 1)
+    } else {
+        (year, month + 1)
+    };
+    NaiveDate::from_ymd_opt(next_year, next_month, 1)
+        .and_then(|d| d.pred_opt())
+        .map(|d| d.day())
+        .unwrap_or(28)
+}
+
+fn shift_month(year: i32, month: u32, delta: i32) -> (i32, u32) {
+    let total = year * 12 + (month as i32 - 1) + delta;
+    (total.div_euclid(12), (total.rem_euclid(12) + 1) as u32)
+}
+
+fn clamped_date(year: i32, month: u32, target_day: u32) -> NaiveDate {
+    let max_day = days_in_month(year, month);
+    let day = target_day.clamp(1, max_day);
+    NaiveDate::from_ymd_opt(year, month, day).expect("clamped calendar date is always valid")
 }
 
 impl Settings {
@@ -173,6 +220,34 @@ impl Settings {
             sun0
         }
     }
+
+    /// Computes the monthly countdown for `target_day` relative to `today`.
+    pub fn monthly_countdown(&self, today: NaiveDate) -> Option<MonthlyCountdown> {
+        let target_day = self.target_day?.clamp(1, 31);
+        let (year, month) = (today.year(), today.month());
+        let this_month_target = clamped_date(year, month, target_day);
+
+        let (prev_date, next_date) = if today <= this_month_target {
+            let (py, pm) = shift_month(year, month, -1);
+            (clamped_date(py, pm, target_day), this_month_target)
+        } else {
+            let (ny, nm) = shift_month(year, month, 1);
+            (this_month_target, clamped_date(ny, nm, target_day))
+        };
+
+        let days_remaining = (next_date - today).num_days();
+        let cycle_days = (next_date - prev_date).num_days().max(1);
+        let clamped = next_date.day() != target_day;
+
+        Some(MonthlyCountdown {
+            target_day,
+            next_date,
+            prev_date,
+            days_remaining,
+            cycle_days,
+            clamped,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -212,5 +287,58 @@ mod tests {
         assert_eq!(settings.theme, Theme::Noir);
         assert!(settings.highlight_today);
         assert!(settings.show_seconds);
+        assert_eq!(settings.target_day, None);
+    }
+
+    #[test]
+    fn monthly_countdown_upcoming_today_and_passed() {
+        let mut settings = Settings::default();
+        settings.target_day = Some(15);
+
+        // Upcoming in same month
+        let c = settings
+            .monthly_countdown(NaiveDate::from_ymd_opt(2026, 12, 10).unwrap())
+            .unwrap();
+        assert_eq!(c.next_date, NaiveDate::from_ymd_opt(2026, 12, 15).unwrap());
+        assert_eq!(c.days_remaining, 5);
+        assert_eq!(c.cycle_days, 30);
+        assert!(!c.clamped);
+
+        // Exact target day
+        let c = settings
+            .monthly_countdown(NaiveDate::from_ymd_opt(2026, 12, 15).unwrap())
+            .unwrap();
+        assert_eq!(c.days_remaining, 0);
+        assert_eq!(c.progress(), 1.0);
+
+        // Passed in December -> rolls over to January next year
+        let c = settings
+            .monthly_countdown(NaiveDate::from_ymd_opt(2026, 12, 24).unwrap())
+            .unwrap();
+        assert_eq!(c.next_date, NaiveDate::from_ymd_opt(2027, 1, 15).unwrap());
+        assert_eq!(c.days_remaining, 22);
+        assert_eq!(c.cycle_days, 31);
+    }
+
+    #[test]
+    fn monthly_countdown_clamps_short_months() {
+        let mut settings = Settings::default();
+        settings.target_day = Some(31);
+
+        // Non-leap Feb 2026
+        let c = settings
+            .monthly_countdown(NaiveDate::from_ymd_opt(2026, 2, 10).unwrap())
+            .unwrap();
+        assert_eq!(c.next_date, NaiveDate::from_ymd_opt(2026, 2, 28).unwrap());
+        assert_eq!(c.days_remaining, 18);
+        assert!(c.clamped);
+
+        // Leap Feb 2028
+        let c = settings
+            .monthly_countdown(NaiveDate::from_ymd_opt(2028, 2, 10).unwrap())
+            .unwrap();
+        assert_eq!(c.next_date, NaiveDate::from_ymd_opt(2028, 2, 29).unwrap());
+        assert_eq!(c.days_remaining, 19);
+        assert!(c.clamped);
     }
 }

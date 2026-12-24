@@ -7,191 +7,274 @@ Flickable {
 
     property var theme: window.theme
     property var store: settingsStore
+    readonly property int pad: 14
 
     clip: true
     contentWidth: width
-    contentHeight: content.implicitHeight
+    contentHeight: content.implicitHeight + pad * 2
     boundsBehavior: Flickable.StopAtBounds
+
+    ScrollBar.vertical: ScrollBar {
+        id: settingsScrollBar
+        policy: ScrollBar.AsNeeded
+        width: 6
+        contentItem: Rectangle {
+            implicitWidth: 6
+            radius: 3
+            color: settingsScrollBar.pressed
+                ? page.theme.accent
+                : (settingsScrollBar.hovered ? page.theme.muted : page.theme.border)
+        }
+        background: Rectangle {
+            color: "transparent"
+        }
+    }
 
     ColumnLayout {
         id: content
-        width: page.width
-        anchors.margins: 14
+        x: page.pad
+        y: page.pad
+        width: Math.max(0, page.width - page.pad * 2)
         spacing: 10
 
+        // Top row: Theme & Time format option cards
         RowLayout {
             Layout.fillWidth: true
-            spacing: 16
+            spacing: 12
 
-            Label {
-                text: "Theme"
-                color: theme.text
-                font.pixelSize: 14
-                font.bold: true
-                Layout.preferredWidth: 120
-            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.minimumWidth: 0
+                implicitHeight: themeCol.implicitHeight + 20
+                radius: 12
+                color: page.theme.calendarCell
+                border.color: page.theme.border
+                border.width: 1
 
-            Repeater {
-                model: window.themes
-                delegate: Rectangle {
-                    required property var modelData
-                    required property int index
-                    radius: 8
-                    color: store.theme_index === index ? theme.todayBg : theme.calendarCell
-                    border.color: store.theme_index === index ? theme.accent : theme.border
-                    border.width: 1
-                    implicitWidth: optionLabel.implicitWidth + 24
-                    implicitHeight: 32
+                ColumnLayout {
+                    id: themeCol
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    spacing: 8
 
                     Label {
-                        id: optionLabel
-                        anchors.centerIn: parent
-                        text: modelData.name
-                        color: store.theme_index === index ? theme.todayFg : theme.text
-                        font.pixelSize: 13
-                        font.bold: store.theme_index === index
+                        text: "Theme"
+                        color: page.theme.muted
+                        font.pixelSize: 12
+                        font.bold: true
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: store.set_theme_index(index)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Repeater {
+                            model: window.themes
+                            delegate: Rectangle {
+                                required property var modelData
+                                required property int index
+                                readonly property bool selected: page.store.theme_index === index
+
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.minimumWidth: 0
+                                implicitHeight: 32
+                                radius: 8
+                                color: selected
+                                    ? page.theme.todayBg
+                                    : (themeOptMouse.containsMouse ? page.theme.border : page.theme.panel)
+                                border.color: selected ? page.theme.accent : page.theme.border
+                                border.width: 1
+
+                                Label {
+                                    anchors.centerIn: parent
+                                    text: modelData.name
+                                    color: selected ? page.theme.todayFg : page.theme.text
+                                    font.pixelSize: 13
+                                    font.bold: selected
+                                }
+
+                                MouseArea {
+                                    id: themeOptMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: page.store.set_theme_index(index)
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            Item { Layout.fillWidth: true }
-        }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.minimumWidth: 0
+                implicitHeight: formatCol.implicitHeight + 20
+                radius: 12
+                color: page.theme.calendarCell
+                border.color: page.theme.border
+                border.width: 1
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 16
-
-            Label {
-                text: "Time format"
-                color: theme.text
-                font.pixelSize: 14
-                font.bold: true
-                Layout.preferredWidth: 120
-            }
-
-            Repeater {
-                model: [
-                    { index: 0, label: "24-hour" },
-                    { index: 1, label: "12-hour (AM/PM)" }
-                ]
-                delegate: Rectangle {
-                    required property var modelData
-                    radius: 8
-                    color: store.hour_format === modelData.index ? theme.todayBg : theme.calendarCell
-                    border.color: store.hour_format === modelData.index ? theme.accent : theme.border
-                    border.width: 1
-                    implicitWidth: formatLabel.implicitWidth + 24
-                    implicitHeight: 32
+                ColumnLayout {
+                    id: formatCol
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    spacing: 8
 
                     Label {
-                        id: formatLabel
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        color: store.hour_format === modelData.index ? theme.todayFg : theme.text
-                        font.pixelSize: 13
-                        font.bold: store.hour_format === modelData.index
+                        text: "Time format"
+                        color: page.theme.muted
+                        font.pixelSize: 12
+                        font.bold: true
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: store.set_hour_format(modelData.index)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Repeater {
+                            model: [
+                                { index: 0, label: "24-hour" },
+                                { index: 1, label: "12-hour (AM/PM)" }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool selected: page.store.hour_format === modelData.index
+
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.minimumWidth: 0
+                                implicitHeight: 32
+                                radius: 8
+                                color: selected
+                                    ? page.theme.todayBg
+                                    : (formatOptMouse.containsMouse ? page.theme.border : page.theme.panel)
+                                border.color: selected ? page.theme.accent : page.theme.border
+                                border.width: 1
+
+                                Label {
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    color: selected ? page.theme.todayFg : page.theme.text
+                                    font.pixelSize: 13
+                                    font.bold: selected
+                                }
+
+                                MouseArea {
+                                    id: formatOptMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: page.store.set_hour_format(modelData.index)
+                                }
+                            }
+                        }
                     }
                 }
             }
-
-            Item { Layout.fillWidth: true }
         }
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 1
-            color: theme.border
-        }
-
+        // Middle row: padded 2x2 toggle option tiles
         GridLayout {
             Layout.fillWidth: true
             columns: 2
-            columnSpacing: 24
-            rowSpacing: 6
+            columnSpacing: 12
+            rowSpacing: 8
 
             SettingToggle {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.minimumWidth: 0
                 labelText: "Show seconds"
-                checked: store.show_seconds
-                palette: theme
-                onToggled: store.set_show_seconds(!store.show_seconds)
+                checked: page.store.show_seconds
+                palette: page.theme
+                onToggled: page.store.set_show_seconds(!page.store.show_seconds)
             }
 
             SettingToggle {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.minimumWidth: 0
                 labelText: "Show digital time"
-                checked: store.show_digital_time
-                palette: theme
-                onToggled: store.set_show_digital_time(!store.show_digital_time)
+                checked: page.store.show_digital_time
+                palette: page.theme
+                onToggled: page.store.set_show_digital_time(!page.store.show_digital_time)
             }
 
             SettingToggle {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.minimumWidth: 0
                 labelText: "Start week on Monday"
-                checked: store.week_starts_monday
-                palette: theme
-                onToggled: store.set_week_starts_monday(!store.week_starts_monday)
+                checked: page.store.week_starts_monday
+                palette: page.theme
+                onToggled: page.store.set_week_starts_monday(!page.store.week_starts_monday)
             }
 
             SettingToggle {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.minimumWidth: 0
                 labelText: "Highlight today in calendar"
-                checked: store.highlight_today
-                palette: theme
-                onToggled: store.set_highlight_today(!store.highlight_today)
+                checked: page.store.highlight_today
+                palette: page.theme
+                onToggled: page.store.set_highlight_today(!page.store.highlight_today)
             }
         }
 
+        // Footer row: reset action + save status & config path
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
 
             Rectangle {
                 radius: 8
-                color: theme.calendarCell
-                border.color: theme.border
+                color: resetMouse.containsMouse ? page.theme.border : page.theme.calendarCell
+                border.color: page.theme.border
                 border.width: 1
                 implicitWidth: resetLabel.implicitWidth + 24
-                implicitHeight: 30
+                implicitHeight: 32
 
                 Label {
                     id: resetLabel
                     anchors.centerIn: parent
                     text: "Reset to defaults"
-                    color: theme.text
+                    color: page.theme.text
                     font.pixelSize: 12
                 }
 
                 MouseArea {
+                    id: resetMouse
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: store.reset_defaults()
+                    onClicked: page.store.reset_defaults()
                 }
             }
 
-            Item { Layout.fillWidth: true }
-
             ColumnLayout {
+                Layout.fillWidth: true
                 spacing: 1
+
                 Label {
-                    text: store.save_status ? store.save_status : "Changes save automatically"
-                    color: theme.muted
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideMiddle
+                    text: page.store.save_status ? page.store.save_status : "Changes save automatically"
+                    color: page.theme.muted
                     font.pixelSize: 11
-                    Layout.alignment: Qt.AlignRight
                 }
+
                 Label {
-                    text: store.config_path
-                    color: theme.empty
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideMiddle
+                    text: page.store.config_path
+                    color: page.theme.empty
                     font.pixelSize: 10
-                    Layout.alignment: Qt.AlignRight
                 }
             }
         }

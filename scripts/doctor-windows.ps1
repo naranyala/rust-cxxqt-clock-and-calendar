@@ -69,5 +69,3 @@ if (Test-Path -LiteralPath $cargoConfig) {
 Write-Host ""
 Write-Host "Next step (Qt GUI):"
 Write-Host "  powershell -ExecutionPolicy Bypass -File scripts/run-windows.ps1"
-Write-Host "Next step (Qt-free fallback GUI):"
-Write-Host "  powershell -ExecutionPolicy Bypass -File scripts/run-windows.ps1 -Fallback"

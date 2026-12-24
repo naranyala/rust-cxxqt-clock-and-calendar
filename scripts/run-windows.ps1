@@ -1,21 +1,17 @@
 <#
 .SYNOPSIS
-    Build and run the Windows GUI. Uses the Qt/CXX-Qt frontend by default,
-    or the Qt-free egui frontend with -Fallback.
+    Build and run the Windows Qt/CXX-Qt GUI.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts/run-windows.ps1
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts/run-windows.ps1 -QmakePath "C:\Qt\6.8.0\msvc2022_64\bin\qmake.exe"
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/run-windows.ps1 -Fallback
-.EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts/run-windows.ps1 -CargoArgs "build --release"
 #>
 param(
     [string]$QmakePath = $env:QMAKE,
     [string]$CargoArgs = "run",
-    [switch]$Fallback,
     [switch]$SkipMsvcEnv
 )
 
@@ -182,15 +178,6 @@ Set-Location -LiteralPath $ProjectRoot
 $argList = @(Split-CargoArgs $CargoArgs)
 Test-RustToolchain
 
-if ($Fallback) {
-    $subcommand = if ($argList.Count -gt 0) { $argList[0] } else { "run" }
-    $rest = if ($argList.Count -gt 1) { $argList[1..($argList.Count - 1)] } else { @() }
-    $argList = @($subcommand, "--no-default-features", "--features", "fallback") + @($rest)
-    Write-Step "Running egui fallback: cargo $($argList -join ' ')"
-    & cargo @argList
-    exit $LASTEXITCODE
-}
-
 if (-not $SkipMsvcEnv) {
     Initialize-MsvcEnvironment
 }
@@ -205,9 +192,6 @@ Install Qt 6 with Qt Quick/QML (MSVC 64-bit), then either:
   - pass -QmakePath "C:\Qt\6.8.0\msvc2022_64\bin\qmake.exe",
   - set the QMAKE environment variable, or
   - place a Qt kit under ./.qt (e.g. ./.qt/6.8.0/msvc2022_64/bin/qmake.exe).
-
-Run the Qt-free egui GUI instead:
-  powershell -ExecutionPolicy Bypass -File scripts/run-windows.ps1 -Fallback
 
 Check your environment:
   powershell -ExecutionPolicy Bypass -File scripts/doctor-windows.ps1
