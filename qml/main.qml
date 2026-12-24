@@ -6,13 +6,15 @@ import com.example.clock 1.0
 
 Window {
     id: window
-    width: 860
-    height: 560
+    width: 900
+    height: 680
+    minimumWidth: 680
+    minimumHeight: 520
     visible: true
     color: theme.bg
     title: "Rust + CXX-Qt Clock & Calendar"
 
-    property bool settingsVisible: false
+    property bool settingsExpanded: false
     property int themeIndex: settingsStore.theme_index
 
     readonly property var themes: [
@@ -147,383 +149,344 @@ Window {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 24
-        spacing: 16
+        anchors.margins: 16
+        spacing: 12
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
+            Layout.preferredHeight: 32
             spacing: 10
 
             Label {
                 text: "Rust Analog Clock + Calendar"
                 color: theme.text
-                font.pixelSize: 20
+                font.pixelSize: 19
                 font.bold: true
             }
 
             Item { Layout.fillWidth: true }
 
+            Label {
+                text: "Live preview • " + window.theme.name
+                color: theme.muted
+                font.pixelSize: 13
+            }
+        }
+
+        // Always visible: expands/shrinks as the bottom settings drawer opens/closes.
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: 220
+            spacing: 20
+
+            // Left: Analog clock
             Rectangle {
-                radius: 8
-                color: !window.settingsVisible ? theme.todayBg : theme.calendarCell
-                border.color: !window.settingsVisible ? theme.accent : theme.border
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1
+                radius: 20
+                color: theme.panel
+                border.color: theme.border
                 border.width: 1
-                implicitWidth: mainTabLabel.implicitWidth + 24
-                implicitHeight: 34
 
-                Label {
-                    id: mainTabLabel
-                    anchors.centerIn: parent
-                    text: "Clock & Calendar"
-                    color: !window.settingsVisible ? theme.todayFg : theme.text
-                    font.pixelSize: 13
-                    font.bold: !window.settingsVisible
-                }
-
-                MouseArea {
+                ColumnLayout {
                     anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: window.settingsVisible = false
+                    anchors.margins: 16
+                    spacing: 10
+
+                    Label {
+                        text: "Analog Clock"
+                        color: theme.text
+                        font.pixelSize: 22
+                        font.bold: true
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredHeight: 26
+                    }
+
+                    // Shares the same available height as calendarGrid.
+                    Item {
+                        id: clockFace
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: 110
+
+                        readonly property real size: Math.min(width, height)
+
+                        Rectangle {
+                            width: clockFace.size
+                            height: clockFace.size
+                            radius: width / 2
+                            anchors.centerIn: parent
+                            color: theme.face
+                            border.color: theme.faceBorder
+                            border.width: 3
+                        }
+
+                        Repeater {
+                            model: 12
+                            Item {
+                                width: clockFace.size
+                                height: clockFace.size
+                                anchors.centerIn: parent
+                                rotation: index * 30
+
+                                Rectangle {
+                                    width: index % 3 === 0 ? 4 : 2
+                                    height: index % 3 === 0 ? 16 : 9
+                                    radius: 2
+                                    color: index % 3 === 0 ? theme.markStrong : theme.mark
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.top: parent.top
+                                    anchors.topMargin: 10
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 8
+                            height: clockFace.size * 0.22
+                            radius: 4
+                            color: theme.hourHand
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.verticalCenter
+                            transformOrigin: Item.Bottom
+                            rotation: (clock.hour % 12 + clock.minute / 60) * 30
+                            antialiasing: true
+                        }
+
+                        Rectangle {
+                            width: 5
+                            height: clockFace.size * 0.32
+                            radius: 3
+                            color: theme.minuteHand
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.verticalCenter
+                            transformOrigin: Item.Bottom
+                            rotation: (clock.minute
+                                + (settingsStore.show_seconds ? clock.second / 60 : 0)) * 6
+                            antialiasing: true
+                        }
+
+                        Rectangle {
+                            visible: settingsStore.show_seconds
+                            width: 2
+                            height: clockFace.size * 0.38
+                            radius: 1
+                            color: theme.secondHand
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.verticalCenter
+                            transformOrigin: Item.Bottom
+                            rotation: clock.second * 6
+                            antialiasing: true
+                        }
+
+                        Rectangle {
+                            width: 14
+                            height: 14
+                            radius: 7
+                            color: settingsStore.show_seconds ? theme.secondHand : theme.minuteHand
+                            anchors.centerIn: parent
+                            border.color: theme.panel
+                            border.width: 2
+                        }
+                    }
+
+                    Label {
+                        text: settingsStore.show_digital_time ? clock.time_text : ""
+                        color: theme.text
+                        font.pixelSize: 26
+                        font.family: "Consolas"
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredHeight: 30
+                    }
+
+                    Item { Layout.preferredHeight: 8 }
                 }
             }
 
+            // Right: Calendar
             Rectangle {
-                radius: 8
-                color: window.settingsVisible ? theme.todayBg : theme.calendarCell
-                border.color: window.settingsVisible ? theme.accent : theme.border
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1
+                radius: 20
+                color: theme.panel
+                border.color: theme.border
                 border.width: 1
-                implicitWidth: settingsTabLabel.implicitWidth + 24
-                implicitHeight: 34
 
-                Label {
-                    id: settingsTabLabel
-                    anchors.centerIn: parent
-                    text: "Settings"
-                    color: window.settingsVisible ? theme.todayFg : theme.text
-                    font.pixelSize: 13
-                    font.bold: window.settingsVisible
-                }
-
-                MouseArea {
+                ColumnLayout {
                     anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: window.settingsVisible = true
+                    anchors.margins: 16
+                    spacing: 10
+
+                    Label {
+                        text: "Calendar"
+                        color: theme.text
+                        font.pixelSize: 22
+                        font.bold: true
+                        Layout.preferredHeight: 26
+                    }
+
+                    Label {
+                        text: monthName(clock.month) + " " + clock.year
+                        color: theme.text
+                        font.pixelSize: 26
+                        font.bold: true
+                        Layout.preferredHeight: 30
+                    }
+
+                    Label {
+                        text: "Today: " + clock.date_text
+                        color: theme.muted
+                        font.pixelSize: 14
+                        Layout.preferredHeight: 18
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: theme.border
+                    }
+
+                    GridLayout {
+                        id: calendarGrid
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: 110
+                        columns: 7
+                        rowSpacing: 4
+                        columnSpacing: 4
+
+                        property int offset: firstDayOfMonth(clock.year, clock.month)
+                        property int totalDays: daysInMonth(clock.year, clock.month)
+
+                        Repeater {
+                            model: window.weekdays
+                            Label {
+                                text: modelData
+                                color: theme.accent
+                                font.pixelSize: 13
+                                font.bold: true
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 22
+                                Layout.fillHeight: false
+                            }
+                        }
+
+                        Repeater {
+                            model: 42
+                            Rectangle {
+                                property int dayNumber: index - calendarGrid.offset + 1
+                                property bool isCurrentMonth: dayNumber >= 1
+                                    && dayNumber <= calendarGrid.totalDays
+                                property bool isToday: settingsStore.highlight_today
+                                    && isCurrentMonth && dayNumber === clock.day
+
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.preferredHeight: 28
+                                Layout.minimumHeight: 16
+                                radius: 8
+                                color: isToday ? theme.todayBg
+                                    : (isCurrentMonth ? theme.calendarCell : "transparent")
+                                border.color: isToday ? theme.accent : "transparent"
+
+                                Label {
+                                    anchors.centerIn: parent
+                                    text: isCurrentMonth ? dayNumber : ""
+                                    color: isToday ? theme.todayFg
+                                        : (isCurrentMonth ? theme.text : theme.empty)
+                                    font.pixelSize: 13
+                                    font.bold: isToday
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        StackLayout {
-            id: pages
+        // Collapsible bottom settings drawer.
+        Rectangle {
+            id: settingsDrawer
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            currentIndex: window.settingsVisible ? 1 : 0
+            Layout.preferredHeight: window.settingsExpanded ? 280 : 46
+            radius: 16
+            color: theme.panel
+            border.color: theme.border
+            border.width: 1
+
+            Behavior on Layout.preferredHeight {
+                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
+            }
 
             ColumnLayout {
-                id: mainPage
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: 16
+                anchors.fill: parent
+                spacing: 0
 
-                RowLayout {
+                Rectangle {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 24
+                    Layout.preferredHeight: 46
+                    color: "transparent"
 
-                    // Left: Analog clock
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.preferredWidth: 1
-                        radius: 20
-                        color: theme.panel
-                        border.color: theme.border
-                        border.width: 1
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
+                        spacing: 12
 
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 20
-                            spacing: 12
-
-                            Label {
-                                text: "Analog Clock"
-                                color: theme.text
-                                font.pixelSize: 24
-                                font.bold: true
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredHeight: 29
-                            }
-
-                            // Fills the same height as calendarGrid: both columns reserve 141px
-                            // for headers/labels/spacing, so the clock face and grid align.
-                            Item {
-                                id: clockFace
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                Layout.minimumHeight: 160
-
-                                readonly property real size: Math.min(width, height)
-
-                                Rectangle {
-                                    width: clockFace.size
-                                    height: clockFace.size
-                                    radius: width / 2
-                                    anchors.centerIn: parent
-                                    color: theme.face
-                                    border.color: theme.faceBorder
-                                    border.width: 3
-                                }
-
-                                Repeater {
-                                    model: 12
-                                    Item {
-                                        width: clockFace.size
-                                        height: clockFace.size
-                                        anchors.centerIn: parent
-                                        rotation: index * 30
-
-                                        Rectangle {
-                                            width: index % 3 === 0 ? 4 : 2
-                                            height: index % 3 === 0 ? 18 : 10
-                                            radius: 2
-                                            color: index % 3 === 0 ? theme.markStrong : theme.mark
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            anchors.top: parent.top
-                                            anchors.topMargin: 10
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    width: 8
-                                    height: clockFace.size * 0.22
-                                    radius: 4
-                                    color: theme.hourHand
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.bottom: parent.verticalCenter
-                                    transformOrigin: Item.Bottom
-                                    rotation: (clock.hour % 12 + clock.minute / 60) * 30
-                                    antialiasing: true
-                                }
-
-                                Rectangle {
-                                    width: 5
-                                    height: clockFace.size * 0.32
-                                    radius: 3
-                                    color: theme.minuteHand
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.bottom: parent.verticalCenter
-                                    transformOrigin: Item.Bottom
-                                    rotation: (clock.minute
-                                        + (settingsStore.show_seconds ? clock.second / 60 : 0)) * 6
-                                    antialiasing: true
-                                }
-
-                                Rectangle {
-                                    visible: settingsStore.show_seconds
-                                    width: 2
-                                    height: clockFace.size * 0.38
-                                    radius: 1
-                                    color: theme.secondHand
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.bottom: parent.verticalCenter
-                                    transformOrigin: Item.Bottom
-                                    rotation: clock.second * 6
-                                    antialiasing: true
-                                }
-
-                                Rectangle {
-                                    width: 14
-                                    height: 14
-                                    radius: 7
-                                    color: settingsStore.show_seconds ? theme.secondHand : theme.minuteHand
-                                    anchors.centerIn: parent
-                                    border.color: theme.panel
-                                    border.width: 2
-                                }
-                            }
-
-                            Label {
-                                text: settingsStore.show_digital_time ? clock.time_text : ""
-                                color: theme.text
-                                font.pixelSize: 28
-                                font.family: "Consolas"
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredHeight: 34
-                            }
-
-                            Item { Layout.preferredHeight: 42 }
+                        Label {
+                            text: window.settingsExpanded ? "▼" : "▲"
+                            color: theme.accent
+                            font.pixelSize: 14
+                            Layout.preferredWidth: 16
                         }
-                    }
 
-                    // Right: Calendar
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.preferredWidth: 1
-                        radius: 20
-                        color: theme.panel
-                        border.color: theme.border
-                        border.width: 1
+                        Label {
+                            text: "Settings"
+                            color: theme.text
+                            font.pixelSize: 16
+                            font.bold: true
+                        }
 
-                        ColumnLayout {
+                        Label {
+                            text: window.settingsExpanded ? "" : "Theme, time format, display options"
+                            color: theme.muted
+                            font.pixelSize: 13
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Label {
+                            text: "Theme: " + window.theme.name
+                            color: theme.muted
+                            font.pixelSize: 13
+                        }
+
+                        MouseArea {
                             anchors.fill: parent
-                            anchors.margins: 20
-                            spacing: 14
-
-                            Label {
-                                text: "Calendar"
-                                color: theme.text
-                                font.pixelSize: 24
-                                font.bold: true
-                                Layout.preferredHeight: 29
-                            }
-
-                            Label {
-                                text: monthName(clock.month) + " " + clock.year
-                                color: theme.text
-                                font.pixelSize: 30
-                                font.bold: true
-                                Layout.preferredHeight: 36
-                            }
-
-                            Label {
-                                text: "Today: " + clock.date_text
-                                color: theme.muted
-                                font.pixelSize: 16
-                                Layout.preferredHeight: 19
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 1
-                                color: theme.border
-                            }
-
-                            GridLayout {
-                                id: calendarGrid
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                Layout.minimumHeight: 160
-                                columns: 7
-                                rowSpacing: 6
-                                columnSpacing: 6
-
-                                property int offset: firstDayOfMonth(clock.year, clock.month)
-                                property int totalDays: daysInMonth(clock.year, clock.month)
-
-                                Repeater {
-                                    model: window.weekdays
-                                    Label {
-                                        text: modelData
-                                        color: theme.accent
-                                        font.pixelSize: 14
-                                        font.bold: true
-                                        horizontalAlignment: Text.AlignHCenter
-                                        verticalAlignment: Text.AlignVCenter
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 28
-                                        Layout.fillHeight: false
-                                    }
-                                }
-
-                                Repeater {
-                                    model: 42
-                                    Rectangle {
-                                        property int dayNumber: index - calendarGrid.offset + 1
-                                        property bool isCurrentMonth: dayNumber >= 1
-                                            && dayNumber <= calendarGrid.totalDays
-                                        property bool isToday: settingsStore.highlight_today
-                                            && isCurrentMonth && dayNumber === clock.day
-
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        Layout.preferredHeight: 34
-                                        Layout.minimumHeight: 20
-                                        radius: 8
-                                        color: isToday ? theme.todayBg
-                                            : (isCurrentMonth ? theme.calendarCell : "transparent")
-                                        border.color: isToday ? theme.accent : "transparent"
-
-                                        Label {
-                                            anchors.centerIn: parent
-                                            text: isCurrentMonth ? dayNumber : ""
-                                            color: isToday ? theme.todayFg
-                                                : (isCurrentMonth ? theme.text : theme.empty)
-                                            font.pixelSize: 14
-                                            font.bold: isToday
-                                        }
-                                    }
-                                }
-                            }
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: window.settingsExpanded = !window.settingsExpanded
                         }
                     }
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 56
-                    radius: 12
-                    color: theme.panel
-                    border.color: theme.border
-                    border.width: 1
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        spacing: 10
-
-                        Label {
-                            text: "Theme"
-                            color: theme.muted
-                            font.pixelSize: 14
-                            font.bold: true
-                        }
-
-                        Repeater {
-                            model: window.themes
-                            delegate: Rectangle {
-                                required property var modelData
-                                required property int index
-                                radius: 8
-                                color: window.themeIndex === index ? theme.todayBg : theme.calendarCell
-                                border.color: window.themeIndex === index ? theme.accent : theme.border
-                                border.width: 1
-                                implicitWidth: nameLabel.implicitWidth + 24
-                                implicitHeight: 32
-
-                                Label {
-                                    id: nameLabel
-                                    anchors.centerIn: parent
-                                    text: modelData.name
-                                    color: window.themeIndex === index ? theme.todayFg : theme.text
-                                    font.pixelSize: 13
-                                    font.bold: window.themeIndex === index
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: settingsStore.set_theme_index(index)
-                                }
-                            }
-                        }
-
-                        Item { Layout.fillWidth: true }
-
-                        Label {
-                            text: window.theme.name
-                            color: theme.muted
-                            font.pixelSize: 13
-                        }
-                    }
+                    Layout.preferredHeight: 1
+                    visible: window.settingsExpanded
+                    color: theme.border
                 }
-            }
 
-            SettingsPage {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+                SettingsPage {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 0
+                    visible: window.settingsExpanded
+                }
             }
         }
     }

@@ -3,11 +3,12 @@
 use chrono::{DateTime, Datelike, Local};
 use eframe::egui::{self, Align2, Color32, FontId, RichText, Sense, Stroke, Vec2};
 
-use crate::fallback::clock_panel::PANEL_CONTENT_HEIGHT;
+use crate::fallback::clock_panel::panel_content_height;
 use crate::fallback::theme::Palette;
 use crate::settings::Settings;
 
 pub fn show(ui: &mut egui::Ui, now: &DateTime<Local>, settings: &Settings, palette: &Palette) {
+    let content_height = panel_content_height(ui.available_height());
     let (year, month, day) = (now.year(), now.month(), now.day());
 
     ui.group(|ui| {

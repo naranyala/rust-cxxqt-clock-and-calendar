@@ -6,11 +6,17 @@ use eframe::egui::{self, Align2, Color32, FontId, Pos2, RichText, Sense, Stroke,
 use crate::fallback::theme::Palette;
 use crate::settings::Settings;
 
-// Shared height so the analog clock area and the calendar grid align exactly.
-pub const PANEL_CONTENT_HEIGHT: f32 = 360.0;
-const CLOCK_FACE_HEIGHT: f32 = PANEL_CONTENT_HEIGHT - 56.0;
+// Shared maximum height so the analog clock area and the calendar grid align exactly.
+pub const MAX_PANEL_CONTENT_HEIGHT: f32 = 360.0;
+
+/// Scales both panels to the space left by the bottom settings drawer.
+pub fn panel_content_height(available: f32) -> f32 {
+    (available - 24.0).clamp(150.0, MAX_PANEL_CONTENT_HEIGHT)
+}
 
 pub fn show(ui: &mut egui::Ui, now: &DateTime<Local>, settings: &Settings, palette: &Palette) {
+    let content_height = panel_content_height(ui.available_height());
+    let clock_face_height = content_height - 56.0;
     let hour = now.hour();
     let minute = now.minute();
     let second = now.second();
@@ -23,14 +29,14 @@ pub fn show(ui: &mut egui::Ui, now: &DateTime<Local>, settings: &Settings, palet
                 .color(palette.text),
         );
 
-        let desired = Vec2::new(ui.available_width().max(280.0), PANEL_CONTENT_HEIGHT);
+        let desired = Vec2::new(ui.available_width().max(240.0), content_height);
         let (rect, _) = ui.allocate_exact_size(desired, Sense::hover());
         let face_rect = egui::Rect::from_min_max(
             rect.min,
-            egui::pos2(rect.max.x, rect.min.y + CLOCK_FACE_HEIGHT),
+            egui::pos2(rect.max.x, rect.min.y + clock_face_height),
         );
         let time_rect = egui::Rect::from_min_max(
-            egui::pos2(rect.min.x, rect.min.y + CLOCK_FACE_HEIGHT),
+            egui::pos2(rect.min.x, rect.min.y + clock_face_height),
             rect.max,
         );
         let painter = ui.painter_at(rect);

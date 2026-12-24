@@ -13,15 +13,11 @@ use eframe::egui::{self, RichText};
 use crate::settings::Settings;
 use theme::Palette;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Page {
-    Clock,
-    Settings,
-}
-
 pub fn run() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([920.0, 540.0]),
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size([920.0, 620.0])
+            .with_min_inner_size([720.0, 480.0]),
         ..Default::default()
     };
     eframe::run_native(
@@ -33,7 +29,7 @@ pub fn run() -> eframe::Result<()> {
 
 struct App {
     settings: Settings,
-    page: Page,
+    settings_expanded: bool,
     save_status: Option<String>,
 }
 
@@ -41,7 +37,7 @@ impl App {
     fn new() -> Self {
         Self {
             settings: Settings::load(),
-            page: Page::Clock,
+            settings_expanded: false,
             save_status: None,
         }
     }
@@ -54,38 +50,53 @@ impl eframe::App for App {
         let palette = Palette::from_theme(self.settings.theme);
         ctx.set_visuals(palette.visuals());
 
+        // Bottom settings drawer: collapsed by default, expands over the bottom of the
+        // window so the clock and calendar above stay visible and update live.
+        egui::TopBottomPanel::bottom("settings_drawer").show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                let chevron = if self.settings_expanded { "▼" } else { "▲" };
+                if ui
+                    .selectable_label(false, RichText::new(format!("{chevron} Settings")).strong())
+                    .clicked()
+                {
+                    self.settings_expanded = !self.settings_expanded;
+                }
+                if !self.settings_expanded {
+                    ui.label(
+                        RichText::new("Theme, time format, display options").color(palette.muted),
+                    );
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        RichText::new(format!("Theme: {}", self.settings.theme.label()))
+                            .color(palette.muted),
+                    );
+                });
+            });
+            if self.settings_expanded {
+                ui.separator();
+                settings_panel::show(ui, &mut self.settings, &palette, &mut self.save_status);
+            }
+        });
+
+        // Always visible: shrinks as the settings drawer expands.
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.heading(RichText::new("Rust Analog Clock + Calendar").color(palette.text));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .selectable_label(self.page == Page::Settings, "Settings")
-                        .clicked()
-                    {
-                        self.page = Page::Settings;
-                    }
-                    if ui
-                        .selectable_label(self.page == Page::Clock, "Clock & Calendar")
-                        .clicked()
-                    {
-                        self.page = Page::Clock;
-                    }
+                    ui.label(
+                        RichText::new(format!("Live preview • {}", self.settings.theme.label()))
+                            .color(palette.muted),
+                    );
                 });
             });
             ui.separator();
 
-            match self.page {
-                Page::Clock => {
-                    let now = Local::now();
-                    ui.columns(2, |cols| {
-                        clock_panel::show(&mut cols[0], &now, &self.settings, &palette);
-                        calendar_panel::show(&mut cols[1], &now, &self.settings, &palette);
-                    });
-                }
-                Page::Settings => {
-                    settings_panel::show(ui, &mut self.settings, &palette, &mut self.save_status);
-                }
-            }
+            let now = Local::now();
+            ui.columns(2, |cols| {
+                clock_panel::show(&mut cols[0], &now, &self.settings, &palette);
+                calendar_panel::show(&mut cols[1], &now, &self.settings, &palette);
+            });
         });
     }
 }
