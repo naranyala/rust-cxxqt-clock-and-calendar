@@ -49,8 +49,12 @@ fn build_qt() {
     CxxQtBuilder::new()
         .qml_module(QmlModule {
             uri: "com.example.clock",
-            rust_files: &["src/clock.rs"],
-            qml_files: &["qml/main.qml"],
+            rust_files: &["src/clock.rs", "src/settings_qobject.rs"],
+            qml_files: &[
+                "qml/main.qml",
+                "qml/SettingsPage.qml",
+                "qml/SettingToggle.qml",
+            ],
             ..Default::default()
         })
         .build();
