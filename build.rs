@@ -50,6 +50,7 @@ fn build_qt() {
             rust_files: &["src/clock.rs", "src/settings_qobject.rs"],
             qml_files: &[
                 "qml/main.qml",
+                "qml/AnalogClockFace.qml",
                 "qml/SettingsPage.qml",
                 "qml/SettingToggle.qml",
             ],

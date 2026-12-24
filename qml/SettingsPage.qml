@@ -7,7 +7,7 @@ Flickable {
 
     property var theme: window.theme
     property var store: settingsStore
-    readonly property int pad: 14
+    readonly property int pad: 12
 
     clip: true
     contentWidth: width
@@ -35,7 +35,7 @@ Flickable {
         x: page.pad
         y: page.pad
         width: Math.max(0, page.width - page.pad * 2)
-        spacing: 10
+        spacing: 8
 
         // Top row: Theme & Time format option cards
         RowLayout {
@@ -170,6 +170,73 @@ Flickable {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: page.store.set_hour_format(modelData.index)
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Second row: Clock style selector card (12 styles in a 6x2 grid)
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: clockStyleCol.implicitHeight + 18
+            radius: 12
+            color: page.theme.calendarCell
+            border.color: page.theme.border
+            border.width: 1
+
+            ColumnLayout {
+                id: clockStyleCol
+                anchors.fill: parent
+                anchors.margins: 9
+                spacing: 6
+
+                Label {
+                    text: "Analog clock style (" + window.clockStyles.length + " options)"
+                    color: page.theme.muted
+                    font.pixelSize: 12
+                    font.bold: true
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 6
+                    columnSpacing: 8
+                    rowSpacing: 6
+
+                    Repeater {
+                        model: window.clockStyles
+                        delegate: Rectangle {
+                            required property var modelData
+                            required property int index
+                            readonly property bool selected: page.store.clock_style_index === index
+
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            Layout.minimumWidth: 0
+                            implicitHeight: 30
+                            radius: 8
+                            color: selected
+                                ? page.theme.todayBg
+                                : (styleOptMouse.containsMouse ? page.theme.border : page.theme.panel)
+                            border.color: selected ? page.theme.accent : page.theme.border
+                            border.width: 1
+
+                            Label {
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: selected ? page.theme.todayFg : page.theme.text
+                                font.pixelSize: 12
+                                font.bold: selected
+                            }
+
+                            MouseArea {
+                                id: styleOptMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: page.store.set_clock_style_index(index)
                             }
                         }
                     }

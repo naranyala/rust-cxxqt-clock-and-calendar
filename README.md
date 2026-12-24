@@ -1,5 +1,9 @@
 # Rust + CXX-Qt Clock, Calendar & Monthly Counter
 
+![image-01](./image-01.png)
+
+![image-02](./image-02.png)
+
 A compact desktop analog clock, vertically scrollable monthly calendar, and recurring monthly date counter built with **Rust**, **CXX-Qt 0.7**, and **Qt 6 / QML**. All preferences and the selected monthly target day persist automatically to a user-specific JSON file across four dark-only themes.
 
 ## Contents
@@ -22,10 +26,10 @@ A compact desktop analog clock, vertically scrollable monthly calendar, and recu
 ## Features
 
 - **Three equal-height main cards** in a compact `1120×620` window (min `860×480`, no separate top header or live-preview bar):
-  1. **Analog Clock** — 12 hour marks, hour/minute/second hands, and a settings-driven digital readout (12/24-hour, seconds on/off).
+  1. **Analog Clock** — vector `Canvas` dial (`qml/AnalogClockFace.qml`) with **12 selectable styles** (`Classic`, `Minimal`, `Roman`, `Chrono`, `Arc`, `Retro`, `Diver`, `Skeleton`, `Neon`, `Sunburst`, `Orbit`, `Binary`), inline `‹ Style ›` cycler on the card, and a settings-driven digital readout (12/24-hour, seconds on/off).
   2. **Calendar** — top year navigation panel (`‹` / year / `›`, `1970..=9999`) with a **`Today`** jump button, sticky equal-width weekday headers, and a vertically scrollable Jan–Dec `ListView` that auto-scrolls to the current month. Each month renders only the `4`–`6` week rows it needs and highlights both today and the recurring target day.
   3. **Monthly Counter** — tracks a single recurring day of the month (`1..=31`). Click any day in the calendar or use the `−` / `Day Nth` (or `Pick today`) / `+` / `Clear` stepper to see days remaining, the next date, short-month clamping (e.g. `31` → Feb `28`/`29`), and a monthly cycle progress bar.
-- **Compact collapsible bottom bar** — keeps the app title on the left and right-aligns the settings summary, active theme, chevron, and **`Open`** / **`Close`** pill button.
+- **Compact collapsible top bar** — keeps the app title on the left and right-aligns the settings summary, active theme, chevron, and **`Open`** / **`Close`** pill button. Expanding drops the settings panel downward right below the bar.
 - **Padded settings panel** — `Flickable` panel with real outer padding (`pad: 14`), two equal-width option cards (**Theme** and **Time format**), a 2×2 grid of padded full-row `SettingToggle` tiles, **Reset to defaults**, and elided save status / config path.
 - **Dark-only themes** — `Nordic` (default), `Solar`, `Mint`, and `Noir`.
 - **Automatic JSON persistence** — `serde` with `#[serde(default)]` keeps existing config files compatible when new fields are added.
@@ -34,6 +38,9 @@ A compact desktop analog clock, vertically scrollable monthly calendar, and recu
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ ┌────────────────────────────────────────────────────────────────────────────────────┐ │
+│ │ Rust Analog Clock + Calendar   Theme, time format...  Theme: Nordic  ▼ Settings [Open] │
+│ └────────────────────────────────────────────────────────────────────────────────────┘ │
 │ ┌─────────────────────────┐ ┌─────────────────────────┐ ┌────────────────────────────┐ │
 │ │      Analog Clock       │ │ Calendar        [Today] │ │ Monthly Counter            │ │
 │ │                         │ │ [ ‹       2026      › ] │ │ Repeats every 15th         │ │
@@ -46,13 +53,10 @@ A compact desktop analog clock, vertically scrollable monthly calendar, and recu
 │ │                         │ │   (scrolls Jan – Dec)   │ │   ██████░░░░░░░░░ 9/31     │ │
 │ │                         │ │                         │ │  [−] [Day 15th] [+] [Clear]│ │
 │ └─────────────────────────┘ └─────────────────────────┘ └────────────────────────────┘ │
-│ ┌────────────────────────────────────────────────────────────────────────────────────┐ │
-│ │ Rust Analog Clock + Calendar   Theme, time format...  Theme: Nordic  ▲ Settings [Open] │
-│ └────────────────────────────────────────────────────────────────────────────────────┘ │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-When the bottom bar is expanded (`296px`), the three cards shrink smoothly (`Layout.minimumHeight: 200`) and the **Monthly Counter** circular badge switches to a compact size automatically.
+When the top bar is expanded (`296px`), the settings panel drops down above the three cards, which shrink smoothly (`Layout.minimumHeight: 200`) as the **Monthly Counter** circular badge switches to a compact size automatically.
 
 ## Project structure
 
@@ -63,8 +67,11 @@ When the bottom bar is expanded (`296px`), the three cards shrink smoothly (`Lay
 ├── .qt/                       # optional local Qt 6 kit (gitignored)
 ├── build.rs                   # qmake lookup + CXX-Qt QML module registration
 ├── Cargo.toml                 # Qt/CXX-Qt-only crate manifest
+├── run.bat                    # root Windows launcher (delegates to scripts/run-windows.*)
+├── run.sh                     # root cross-platform launcher (Linux/macOS/Git Bash)
 ├── qml/
-│   ├── main.qml               # window shell, 3 main cards, bottom drawer bar
+│   ├── main.qml               # window shell, 3 main cards, top drawer bar
+│   ├── AnalogClockFace.qml    # Canvas renderer with 12 selectable analog clock styles
 │   ├── SettingsPage.qml       # padded Flickable settings cards, toggles, footer
 │   └── SettingToggle.qml      # reusable full-row dark toggle tile
 ├── scripts/
@@ -172,6 +179,7 @@ fn build_qt() {
             rust_files: &["src/clock.rs", "src/settings_qobject.rs"],
             qml_files: &[
                 "qml/main.qml",
+                "qml/AnalogClockFace.qml",
                 "qml/SettingsPage.qml",
                 "qml/SettingToggle.qml",
             ],
@@ -363,6 +371,19 @@ cargo run
 If `qmake` is not on `PATH`, use the platform runner script or set `QMAKE`:
 
 ```bash
+# Auto-detect OS and delegate to ./scripts/run-unix.sh or ./scripts/run-windows.*
+./run.sh                    # rebuild & run
+./run.sh build --release    # release rebuild only
+
+# Windows cmd.exe / PowerShell
+.\run.bat                   # rebuild & run
+.\run.bat build --release   # release rebuild only
+.\run.bat test              # run unit tests
+```
+
+Or invoke the scripts inside `./scripts` directly:
+
+```bash
 # Windows (PowerShell or cmd.exe)
 .\scripts\run-windows.cmd
 
@@ -476,6 +497,7 @@ Example `settings.json`:
 | Field | Values | Default | Effect |
 |---|---|---|---|
 | `theme` | `nordic`, `solar`, `mint`, `noir` | `nordic` | Dark-only palette for all cards, hands, calendar, and controls |
+| `clock_style` | `classic`, `minimal`, `roman`, `chrono`, `arc`, `retro`, `diver`, `skeleton`, `neon`, `sunburst`, `orbit`, `binary` | `classic` | Analog clock face style (selectable on the card or in Settings) |
 | `hour_format` | `twentyfour`, `twelve` | `twentyfour` | Digital readout format (`13:05:09` vs `01:05:09 PM`) |
 | `show_seconds` | `true`, `false` | `true` | Show seconds in digital readout and draw the second hand |
 | `show_digital_time` | `true`, `false` | `true` | Show/hide digital time under the analog clock |

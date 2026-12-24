@@ -1,5 +1,7 @@
 //! Qt/CXX-Qt frontend bootstrap.
 
+pub mod blur;
+
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QUrl};
 
 pub fn run() {

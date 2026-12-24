@@ -59,15 +59,93 @@ impl HourFormat {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ClockStyle {
+    #[default]
+    Classic,
+    Minimal,
+    Roman,
+    Chrono,
+    Arc,
+    Retro,
+    Diver,
+    Skeleton,
+    Neon,
+    Sunburst,
+    Orbit,
+    Binary,
+}
+
+impl ClockStyle {
+    pub const ALL: [ClockStyle; 12] = [
+        ClockStyle::Classic,
+        ClockStyle::Minimal,
+        ClockStyle::Roman,
+        ClockStyle::Chrono,
+        ClockStyle::Arc,
+        ClockStyle::Retro,
+        ClockStyle::Diver,
+        ClockStyle::Skeleton,
+        ClockStyle::Neon,
+        ClockStyle::Sunburst,
+        ClockStyle::Orbit,
+        ClockStyle::Binary,
+    ];
+
+    pub const fn index(self) -> usize {
+        match self {
+            ClockStyle::Classic => 0,
+            ClockStyle::Minimal => 1,
+            ClockStyle::Roman => 2,
+            ClockStyle::Chrono => 3,
+            ClockStyle::Arc => 4,
+            ClockStyle::Retro => 5,
+            ClockStyle::Diver => 6,
+            ClockStyle::Skeleton => 7,
+            ClockStyle::Neon => 8,
+            ClockStyle::Sunburst => 9,
+            ClockStyle::Orbit => 10,
+            ClockStyle::Binary => 11,
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            ClockStyle::Classic => "Classic",
+            ClockStyle::Minimal => "Minimal",
+            ClockStyle::Roman => "Roman",
+            ClockStyle::Chrono => "Chrono",
+            ClockStyle::Arc => "Arc",
+            ClockStyle::Retro => "Retro",
+            ClockStyle::Diver => "Diver",
+            ClockStyle::Skeleton => "Skeleton",
+            ClockStyle::Neon => "Neon",
+            ClockStyle::Sunburst => "Sunburst",
+            ClockStyle::Orbit => "Orbit",
+            ClockStyle::Binary => "Binary",
+        }
+    }
+
+    pub fn from_index(index: usize) -> Self {
+        Self::ALL.get(index).copied().unwrap_or_default()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub theme: Theme,
+    pub clock_style: ClockStyle,
     pub hour_format: HourFormat,
     pub show_seconds: bool,
     pub show_digital_time: bool,
     pub week_starts_monday: bool,
     pub highlight_today: bool,
+    /// Makes the outer window background transparent (with translucent cards).
+    pub transparent_outer: bool,
+    /// Enables OS-level blur behind the window when `transparent_outer` is enabled.
+    pub blur_background: bool,
     /// Optional day of month (1..=31) used by the monthly countdown card.
     pub target_day: Option<u32>,
 }
@@ -76,11 +154,14 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: Theme::Nordic,
+            clock_style: ClockStyle::Classic,
             hour_format: HourFormat::TwentyFour,
             show_seconds: true,
             show_digital_time: true,
             week_starts_monday: false,
             highlight_today: true,
+            transparent_outer: false,
+            blur_background: false,
             target_day: None,
         }
     }
@@ -285,9 +366,27 @@ mod tests {
     fn missing_fields_deserialize_to_defaults() {
         let settings: Settings = serde_json::from_str(r#"{"theme":"noir"}"#).unwrap();
         assert_eq!(settings.theme, Theme::Noir);
+        assert_eq!(settings.clock_style, ClockStyle::Classic);
         assert!(settings.highlight_today);
         assert!(settings.show_seconds);
+        assert!(!settings.transparent_outer);
+        assert!(!settings.blur_background);
         assert_eq!(settings.target_day, None);
+    }
+
+    #[test]
+    fn clock_style_roundtrips_and_indexes() {
+        for style in ClockStyle::ALL {
+            assert_eq!(ClockStyle::from_index(style.index()), style);
+        }
+        assert_eq!(ClockStyle::from_index(99), ClockStyle::Classic);
+        let json = serde_json::to_string(&ClockStyle::Chrono).unwrap();
+        assert_eq!(json, r#""chrono""#);
+        let parsed: ClockStyle = serde_json::from_str(&json).unwrap();
+        assert_eq!(parsed, ClockStyle::Chrono);
+        let orbit: ClockStyle = serde_json::from_str(r#""orbit""#).unwrap();
+        assert_eq!(orbit, ClockStyle::Orbit);
+        assert_eq!(orbit.index(), 10);
     }
 
     #[test]

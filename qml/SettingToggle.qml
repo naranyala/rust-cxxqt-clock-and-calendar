@@ -10,7 +10,7 @@ Rectangle {
     property var palette: ({})
     signal toggled()
 
-    implicitHeight: 44
+    implicitHeight: 40
     radius: 10
     color: rowMouse.containsMouse ? root.palette.border : root.palette.calendarCell
     border.color: root.checked ? root.palette.accent : root.palette.border

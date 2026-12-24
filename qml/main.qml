@@ -7,7 +7,7 @@ import com.example.clock 1.0
 Window {
     id: window
     width: 1120
-    height: 620
+    height: 676
     minimumWidth: 860
     minimumHeight: 480
     visible: true
@@ -102,6 +102,10 @@ Window {
         }
     ]
     readonly property var theme: themes[Math.max(0, Math.min(themes.length - 1, themeIndex))]
+    readonly property var clockStyles: [
+        "Classic", "Minimal", "Roman", "Chrono", "Arc", "Retro",
+        "Diver", "Skeleton", "Neon", "Sunburst", "Orbit", "Binary"
+    ]
     readonly property var weekdays: settingsStore.week_starts_monday
         ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -175,7 +179,116 @@ Window {
         anchors.margins: 10
         spacing: 8
 
-        // Always visible: expands/shrinks as the bottom settings drawer opens/closes.
+        // Collapsible top settings drawer (app title on left, controls right-aligned).
+        Rectangle {
+            id: settingsDrawer
+            Layout.fillWidth: true
+            Layout.preferredHeight: window.settingsExpanded ? 392 : 42
+            radius: 14
+            color: theme.panel
+            border.color: theme.border
+            border.width: 1
+
+            Behavior on Layout.preferredHeight {
+                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 42
+                    radius: 14
+                    color: headerMouse.containsMouse ? theme.calendarCell : "transparent"
+
+                    MouseArea {
+                        id: headerMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: window.settingsExpanded = !window.settingsExpanded
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 10
+                        spacing: 10
+
+                        Label {
+                            text: "Rust Analog Clock + Calendar"
+                            color: theme.text
+                            font.pixelSize: 15
+                            font.bold: true
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Label {
+                            visible: !window.settingsExpanded
+                            text: "Theme, time format, display options"
+                            color: theme.muted
+                            font.pixelSize: 12
+                        }
+
+                        Label {
+                            text: "Theme: " + window.theme.name
+                            color: theme.muted
+                            font.pixelSize: 12
+                        }
+
+                        Label {
+                            text: window.settingsExpanded ? "▲" : "▼"
+                            color: theme.accent
+                            font.pixelSize: 12
+                        }
+
+                        Label {
+                            text: "Settings"
+                            color: theme.text
+                            font.pixelSize: 14
+                            font.bold: true
+                        }
+
+                        Rectangle {
+                            radius: 7
+                            color: headerMouse.containsMouse ? theme.border : theme.calendarCell
+                            border.color: window.settingsExpanded ? theme.accent : theme.border
+                            border.width: 1
+                            implicitWidth: toggleDrawerLabel.implicitWidth + 18
+                            implicitHeight: 26
+
+                            Label {
+                                id: toggleDrawerLabel
+                                anchors.centerIn: parent
+                                text: window.settingsExpanded ? "Close" : "Open"
+                                color: window.settingsExpanded ? theme.accent : theme.text
+                                font.pixelSize: 12
+                                font.bold: true
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    visible: window.settingsExpanded
+                    color: theme.border
+                }
+
+                SettingsPage {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 0
+                    visible: window.settingsExpanded
+                }
+            }
+        }
+
+        // Always visible: expands/shrinks as the top settings drawer opens/closes.
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -197,113 +310,122 @@ Window {
                     anchors.margins: 12
                     spacing: 8
 
-                    Label {
-                        text: "Analog Clock"
-                        color: theme.text
-                        font.pixelSize: 22
-                        font.bold: true
-                        Layout.alignment: Qt.AlignHCenter
+                    RowLayout {
+                        Layout.fillWidth: true
                         Layout.preferredHeight: 26
+                        spacing: 8
+
+                        Label {
+                            text: "Analog Clock"
+                            color: theme.text
+                            font.pixelSize: 22
+                            font.bold: true
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        // Quick inline style cycler
+                        Rectangle {
+                            radius: 8
+                            color: theme.calendarCell
+                            border.color: theme.border
+                            border.width: 1
+                            implicitHeight: 26
+                            implicitWidth: styleRow.implicitWidth + 8
+
+                            RowLayout {
+                                id: styleRow
+                                anchors.centerIn: parent
+                                spacing: 4
+
+                                Rectangle {
+                                    Layout.preferredWidth: 20
+                                    Layout.preferredHeight: 20
+                                    radius: 5
+                                    color: prevStyleMouse.containsMouse ? theme.border : "transparent"
+
+                                    Label {
+                                        anchors.centerIn: parent
+                                        text: "‹"
+                                        color: theme.text
+                                        font.pixelSize: 15
+                                        font.bold: true
+                                    }
+
+                                    MouseArea {
+                                        id: prevStyleMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            var count = window.clockStyles.length;
+                                            settingsStore.set_clock_style_index((settingsStore.clock_style_index + count - 1) % count);
+                                        }
+                                    }
+                                }
+
+                                Label {
+                                    text: window.clockStyles[Math.max(0, Math.min(window.clockStyles.length - 1, settingsStore.clock_style_index))]
+                                    color: theme.accent
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    Layout.minimumWidth: 48
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+
+                                Rectangle {
+                                    Layout.preferredWidth: 20
+                                    Layout.preferredHeight: 20
+                                    radius: 5
+                                    color: nextStyleMouse.containsMouse ? theme.border : "transparent"
+
+                                    Label {
+                                        anchors.centerIn: parent
+                                        text: "›"
+                                        color: theme.text
+                                        font.pixelSize: 15
+                                        font.bold: true
+                                    }
+
+                                    MouseArea {
+                                        id: nextStyleMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            var count = window.clockStyles.length;
+                                            settingsStore.set_clock_style_index((settingsStore.clock_style_index + 1) % count);
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
 
-                    // Shares the same available height as calendarGrid.
-                    Item {
+                    // Rich vector dial supporting 12 selectable styles.
+                    AnalogClockFace {
                         id: clockFace
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.minimumHeight: 110
-
-                        readonly property real size: Math.min(width, height)
-
-                        Rectangle {
-                            width: clockFace.size
-                            height: clockFace.size
-                            radius: width / 2
-                            anchors.centerIn: parent
-                            color: theme.face
-                            border.color: theme.faceBorder
-                            border.width: 3
-                        }
-
-                        Repeater {
-                            model: 12
-                            Item {
-                                width: clockFace.size
-                                height: clockFace.size
-                                anchors.centerIn: parent
-                                rotation: index * 30
-
-                                Rectangle {
-                                    width: index % 3 === 0 ? 4 : 2
-                                    height: index % 3 === 0 ? 16 : 9
-                                    radius: 2
-                                    color: index % 3 === 0 ? theme.markStrong : theme.mark
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.top: parent.top
-                                    anchors.topMargin: 10
-                                }
-                            }
-                        }
-
-                        Rectangle {
-                            width: 8
-                            height: clockFace.size * 0.22
-                            radius: 4
-                            color: theme.hourHand
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.verticalCenter
-                            transformOrigin: Item.Bottom
-                            rotation: (clock.hour % 12 + clock.minute / 60) * 30
-                            antialiasing: true
-                        }
-
-                        Rectangle {
-                            width: 5
-                            height: clockFace.size * 0.32
-                            radius: 3
-                            color: theme.minuteHand
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.verticalCenter
-                            transformOrigin: Item.Bottom
-                            rotation: (clock.minute
-                                + (settingsStore.show_seconds ? clock.second / 60 : 0)) * 6
-                            antialiasing: true
-                        }
-
-                        Rectangle {
-                            visible: settingsStore.show_seconds
-                            width: 2
-                            height: clockFace.size * 0.38
-                            radius: 1
-                            color: theme.secondHand
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.verticalCenter
-                            transformOrigin: Item.Bottom
-                            rotation: clock.second * 6
-                            antialiasing: true
-                        }
-
-                        Rectangle {
-                            width: 14
-                            height: 14
-                            radius: 7
-                            color: settingsStore.show_seconds ? theme.secondHand : theme.minuteHand
-                            anchors.centerIn: parent
-                            border.color: theme.panel
-                            border.width: 2
-                        }
+                        hour: clock.hour
+                        minute: clock.minute
+                        second: clock.second
+                        day: clock.day
+                        showSeconds: settingsStore.show_seconds
+                        styleIndex: settingsStore.clock_style_index
+                        palette: window.theme
                     }
 
                     Label {
-                        text: settingsStore.show_digital_time ? clock.time_text : ""
+                        visible: settingsStore.show_digital_time
+                        text: clock.time_text
                         color: theme.text
-                        font.pixelSize: 26
+                        font.pixelSize: 24
                         font.family: "Consolas"
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredHeight: 30
+                        Layout.preferredHeight: 28
                     }
-
-                    Item { Layout.preferredHeight: 8 }
                 }
             }
 
@@ -918,115 +1040,6 @@ Window {
                             }
                         }
                     }
-                }
-            }
-        }
-
-        // Collapsible bottom settings drawer (app title on left, controls right-aligned).
-        Rectangle {
-            id: settingsDrawer
-            Layout.fillWidth: true
-            Layout.preferredHeight: window.settingsExpanded ? 296 : 42
-            radius: 14
-            color: theme.panel
-            border.color: theme.border
-            border.width: 1
-
-            Behavior on Layout.preferredHeight {
-                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
-
-            ColumnLayout {
-                anchors.fill: parent
-                spacing: 0
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 42
-                    radius: 14
-                    color: headerMouse.containsMouse ? theme.calendarCell : "transparent"
-
-                    MouseArea {
-                        id: headerMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: window.settingsExpanded = !window.settingsExpanded
-                    }
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 10
-                        spacing: 10
-
-                        Label {
-                            text: "Rust Analog Clock + Calendar"
-                            color: theme.text
-                            font.pixelSize: 15
-                            font.bold: true
-                        }
-
-                        Item { Layout.fillWidth: true }
-
-                        Label {
-                            visible: !window.settingsExpanded
-                            text: "Theme, time format, display options"
-                            color: theme.muted
-                            font.pixelSize: 12
-                        }
-
-                        Label {
-                            text: "Theme: " + window.theme.name
-                            color: theme.muted
-                            font.pixelSize: 12
-                        }
-
-                        Label {
-                            text: window.settingsExpanded ? "▼" : "▲"
-                            color: theme.accent
-                            font.pixelSize: 12
-                        }
-
-                        Label {
-                            text: "Settings"
-                            color: theme.text
-                            font.pixelSize: 14
-                            font.bold: true
-                        }
-
-                        Rectangle {
-                            radius: 7
-                            color: headerMouse.containsMouse ? theme.border : theme.calendarCell
-                            border.color: window.settingsExpanded ? theme.accent : theme.border
-                            border.width: 1
-                            implicitWidth: toggleDrawerLabel.implicitWidth + 18
-                            implicitHeight: 26
-
-                            Label {
-                                id: toggleDrawerLabel
-                                anchors.centerIn: parent
-                                text: window.settingsExpanded ? "Close" : "Open"
-                                color: window.settingsExpanded ? theme.accent : theme.text
-                                font.pixelSize: 12
-                                font.bold: true
-                            }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    visible: window.settingsExpanded
-                    color: theme.border
-                }
-
-                SettingsPage {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.minimumHeight: 0
-                    visible: window.settingsExpanded
                 }
             }
         }
